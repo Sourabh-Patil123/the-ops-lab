@@ -117,3 +117,5 @@ a{color:inherit}
 h1,h2,h3{font-weight:700}h2,h3,h4{font-weight:600}
 .cap{position:static;transform:none;width:auto;margin:6px auto 0;min-height:2.6em}
 .cap span{font-size:14.5px}
+.pop.flow{animation:pop .55s cubic-bezier(.2,.8,.3,1.2) forwards,dash 1s linear infinite}
+@media(prefers-reduced-motion:reduce){.pop.flow{animation:pop .01s forwards}}

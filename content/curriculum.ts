@@ -2,6 +2,7 @@ import type { Track, Lesson } from './types';
 import { howLinuxWorks } from './lessons/how-linux-works';
 import { howContainersWork } from './lessons/how-containers-work';
 import { howK8sWorks } from './lessons/how-k8s-works';
+import { requestJourney } from './lessons/request-journey';
 
 const soon = (id: string, t: string, min: number, lvl: Lesson['lvl'] = 'Beginner'): Lesson => ({ id, t, min, lvl });
 
@@ -16,7 +17,7 @@ export const TRACKS: Track[] = [
     soon('linux-interview', 'Linux Interview Questions', 10, 'Interview prep'),
   ] },
   { id: 'networking', name: 'Networking', blurb: 'How a request finds your server.', color: '#0e7490', tint: ['#e3f6fa', '#082128'], lessons: [
-    soon('request-journey', 'How a Request Reaches a Server', 10),
+    requestJourney,
     soon('ip-cidr', 'IP Addresses, Subnets and CIDR', 9),
     soon('load-balancers', 'Load Balancers and Reverse Proxies', 9, 'Intermediate'),
     soon('tls', 'How HTTPS and TLS Work', 9, 'Intermediate'),
