@@ -3,6 +3,7 @@ import { howLinuxWorks } from './lessons/how-linux-works';
 import { howContainersWork } from './lessons/how-containers-work';
 import { howK8sWorks } from './lessons/how-k8s-works';
 import { requestJourney } from './lessons/request-journey';
+import { gitInternals } from './lessons/git-internals';
 
 const soon = (id: string, t: string, min: number, lvl: Lesson['lvl'] = 'Beginner'): Lesson => ({ id, t, min, lvl });
 
@@ -24,7 +25,7 @@ export const TRACKS: Track[] = [
     soon('net-interview', 'Networking Interview Questions', 10, 'Interview prep'),
   ] },
   { id: 'git', name: 'Git', blurb: 'Version control for code and config.', color: '#b4232a', tint: ['#fdecec', '#2a0c0e'], lessons: [
-    soon('git-internals', 'How Git Stores Your Work', 9),
+    gitInternals,
     soon('branching', 'Branching, Merging and Rebasing', 10),
     soon('pull-requests', 'Pull Requests and Code Review', 8),
     soon('git-interview', 'Git Interview Questions', 8, 'Interview prep'),

@@ -23,7 +23,7 @@ npm run build      # static site in ./out
 |---|-------|-----------|
 | 1 | Linux | How Linux Works |
 | 2 | Networking | How a Request Reaches a Server |
-| 3 | Git | — |
+| 3 | Git | How Git Stores Your Work |
 | 4 | Docker | How a Container Works |
 | 5 | Kubernetes | How Kubernetes Works |
 | 6 | CI/CD | — |
