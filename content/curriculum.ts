@@ -4,6 +4,7 @@ import { howContainersWork } from './lessons/how-containers-work';
 import { howK8sWorks } from './lessons/how-k8s-works';
 import { requestJourney } from './lessons/request-journey';
 import { gitInternals } from './lessons/git-internals';
+import { pipeline } from './lessons/pipeline';
 
 const soon = (id: string, t: string, min: number, lvl: Lesson['lvl'] = 'Beginner'): Lesson => ({ id, t, min, lvl });
 
@@ -46,7 +47,7 @@ export const TRACKS: Track[] = [
     soon('k8s-interview', 'Kubernetes Interview Questions', 12, 'Interview prep'),
   ] },
   { id: 'cicd', name: 'CI/CD', blurb: 'From git push to production, automatically.', color: '#7c2d92', tint: ['#f7ecfa', '#22102a'], lessons: [
-    soon('pipeline', 'How a CI/CD Pipeline Works', 9),
+    pipeline,
     soon('github-actions', 'GitHub Actions in Practice', 10),
     soon('deploy-strategies', 'Blue-Green and Canary Deploys', 9, 'Intermediate'),
     soon('gitops', 'GitOps with Argo CD', 10, 'Intermediate'),

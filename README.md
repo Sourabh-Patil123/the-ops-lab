@@ -26,7 +26,7 @@ npm run build      # static site in ./out
 | 3 | Git | How Git Stores Your Work |
 | 4 | Docker | How a Container Works |
 | 5 | Kubernetes | How Kubernetes Works |
-| 6 | CI/CD | — |
+| 6 | CI/CD | How a CI/CD Pipeline Works |
 | 7 | AWS Cloud Basics | — |
 | 8 | Terraform | — |
 | 9 | Prometheus & Grafana | — |
