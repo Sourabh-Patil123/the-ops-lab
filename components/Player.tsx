@@ -1,0 +1,229 @@
+'use client';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import Header from './Header';
+import { TRACKS, READY, ALL_LESSONS, findLesson } from '@/content/curriculum';
+
+const pad = (n: number) => String(n).padStart(2, '0');
+const RATES = [1, 1.25, 1.5, 0.75];
+
+function useDone() {
+  const [done, setDone] = useState<Record<string, number>>({});
+  useEffect(() => { try { setDone(JSON.parse(localStorage.getItem('opslab-done') || '{}')); } catch {} }, []);
+  const mark = useCallback((id: string) => setDone((d) => {
+    const n = { ...d, [id]: 1 };
+    try { localStorage.setItem('opslab-done', JSON.stringify(n)); } catch {}
+    return n;
+  }), []);
+  return [done, mark] as const;
+}
+
+export default function Player({ trackId, lessonId }: { trackId: string; lessonId: string }) {
+  const router = useRouter();
+  const { track, lesson } = findLesson(trackId, lessonId);
+  const scenes = lesson!.scenes!;
+  const [si, setSi] = useState(0);
+  const [sent, setSent] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [guided, setGuided] = useState(true);
+  const [voice, setVoice] = useState(true);
+  const [cc, setCc] = useState(true);
+  const [rate, setRate] = useState(1);
+  const [tab, setTab] = useState<'E' | 'S'>('E');
+  const [menu, setMenu] = useState(false);
+  const [q, setQ] = useState('');
+  const [open, setOpen] = useState<Record<string, boolean>>({ [trackId]: true });
+  const [done, mark] = useDone();
+  const svgRef = useRef<SVGSVGElement>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const run = useRef(0); // bumps on every scene/sentence change so stale callbacks are ignored
+
+  const s = scenes[si];
+  const sentences = useMemo(() => s.say.match(/[^.!?]+[.!?]+/g) || [s.say], [s]);
+  const svg = useMemo(() => s.svg(), [s]);
+
+  // theme colour per track
+  useEffect(() => {
+    const r = document.documentElement.style;
+    r.setProperty('--c', track!.color);
+    r.setProperty('--cz', `light-dark(${track!.tint[0]},${track!.tint[1]})`);
+  }, [track]);
+
+  const anim = (on: boolean) => {
+    const el = svgRef.current; if (!el) return;
+    el.classList.toggle('paused', !on);
+    try { on ? el.unpauseAnimations() : el.pauseAnimations(); } catch {}
+  };
+  const silence = () => { clearTimeout(timer.current); try { window.speechSynthesis?.cancel(); } catch {} };
+
+  const goScene = (i: number) => { silence(); run.current++; setSi(i); setSent(0); };
+
+  // narration engine: speaks the current sentence, then advances
+  useEffect(() => {
+    if (!playing) return;
+    const my = ++run.current;
+    const alive = () => my === run.current;
+    if (sent >= sentences.length) {
+      if (guided && si < scenes.length - 1) timer.current = setTimeout(() => alive() && goScene(si + 1), 900);
+      else { if (si === scenes.length - 1) mark(lesson!.id); setPlaying(false); }
+      return;
+    }
+    const next = () => alive() && setSent((x) => x + 1);
+    const ms = sentences[sent].split(' ').length * 380 / rate + 400;
+    const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
+    if (voice && synth) {
+      try {
+        const u = new SpeechSynthesisUtterance(sentences[sent]);
+        u.rate = rate; u.lang = 'en-US';
+        u.onend = next;
+        u.onerror = () => { timer.current = setTimeout(next, ms); };
+        synth.speak(u);
+        return () => { run.current++; silence(); };
+      } catch {}
+    }
+    timer.current = setTimeout(next, ms);
+    return () => { clearTimeout(timer.current); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, sent, si, voice, rate, guided]);
+
+  useEffect(() => () => silence(), []);
+  useEffect(() => { anim(true); }, [si]);
+
+  const togglePlay = () => {
+    if (playing) { silence(); run.current++; setPlaying(false); anim(false); }
+    else { if (sent >= sentences.length) setSent(0); anim(true); setPlaying(true); }
+  };
+  const nextLesson = () => {
+    mark(lesson!.id);
+    const i = READY.findIndex((r) => r.lesson.id === lesson!.id);
+    const n = READY[(i + 1) % READY.length];
+    router.push(`/learn/${n.track.id}/${n.lesson.id}/`);
+  };
+  const onNext = () => (si < scenes.length - 1 ? goScene(si + 1) : nextLesson());
+  const onPrev = () => si > 0 && goScene(si - 1);
+
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement).tagName === 'INPUT') return;
+      if (e.key === 'ArrowRight') onNext();
+      if (e.key === 'ArrowLeft') onPrev();
+      if (e.key === ' ') { e.preventDefault(); togglePlay(); }
+      if (e.key === '/') { e.preventDefault(); document.getElementById('q')?.focus(); }
+    };
+    document.addEventListener('keydown', k);
+    return () => document.removeEventListener('keydown', k);
+  });
+
+  const nDone = Object.keys(done).length;
+  const ql = q.toLowerCase();
+
+  return (
+    <>
+      <Header onMenu={() => setMenu((m) => !m)} />
+      <div className="app">
+        <aside className={`panel ${menu ? 'open' : ''}`}>
+          <h3 style={{ margin: 0, fontSize: 18 }}>Course</h3>
+          <small style={{ color: 'var(--mute)' }}>{nDone}/{ALL_LESSONS} lessons complete</small>
+          <div className="prog"><i style={{ width: `${(nDone / ALL_LESSONS) * 100}%` }} /></div>
+          <input id="q" className="search" placeholder="Search concepts…" aria-label="Search lessons" value={q} onChange={(e) => setQ(e.target.value)} />
+          {TRACKS.map((t, ti) => {
+            const ls = t.lessons.filter((l) => !ql || l.t.toLowerCase().includes(ql) || t.name.toLowerCase().includes(ql));
+            if (!ls.length) return null;
+            return (
+              <div className="track" key={t.id}>
+                <button onClick={() => setOpen((o) => ({ ...o, [t.id]: !o[t.id] }))}>
+                  <span className="tnum" style={{ background: t.color }}>{pad(ti + 1)}</span>
+                  <span><h4>{t.name}</h4><small>{t.lessons.filter((l) => done[l.id]).length}/{t.lessons.length} complete</small></span>
+                </button>
+                {(open[t.id] || ql) && (
+                  <div className="lessons">
+                    {ls.map((l) => {
+                      const cls = `les ${l.id === lesson!.id ? 'on' : ''} ${done[l.id] ? 'done' : ''} ${l.scenes ? '' : 'soon'}`;
+                      const inner = (<><span className="ck">{done[l.id] ? '✓' : ''}</span><span>{l.t}</span><em>{l.scenes ? `${l.min}m` : 'soon'}</em></>);
+                      return l.scenes
+                        ? <Link key={l.id} className={cls} href={`/learn/${t.id}/${l.id}/`} onClick={() => setMenu(false)}>{inner}</Link>
+                        : <div key={l.id} className={cls}>{inner}</div>;
+                    })}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </aside>
+
+        <main>
+          <div className="crumbs">
+            <span className="chip">MODULE {pad(TRACKS.indexOf(track!) + 1)}</span>
+            <span><Link href="/">Learn</Link> › {track!.name} › {lesson!.t}</span>
+            <span className="sp" />
+            <span className="chip g">{lesson!.lvl}</span><span className="chip g">{lesson!.min} min</span>
+          </div>
+          <h1>{lesson!.t}</h1>
+          <section className="panel stage">
+            <div className="stagetop">
+              <div>
+                <span className="chip">{s.tag}</span>{' '}
+                <span style={{ color: 'var(--mute)', fontSize: 13.5 }}>Scene {si + 1} of {scenes.length}</span>
+                <h2>{s.t}</h2>
+              </div>
+              <div className="stats">{s.stats.map(([k, v]) => <div className="stat" key={k}><small>{k}</small><b>{v}</b></div>)}</div>
+            </div>
+            <div className="fig">
+              {/* key forces a fresh SVG so CSS/SMIL animations restart on every scene */}
+              <svg key={`${lesson!.id}-${si}`} ref={svgRef} viewBox="0 0 720 390" preserveAspectRatio="xMidYMid meet" dangerouslySetInnerHTML={{ __html: svg }} />
+              </div>
+            <div className={`cap ${cc ? '' : 'off'}`}><span>{sentences[Math.min(sent, sentences.length - 1)]}</span></div>
+            <div className="steps">
+              {scenes.map((x, i) => (
+                <button key={i} className={`step ${i === si ? 'on' : ''} ${i < si ? 'seen' : ''}`} onClick={() => goScene(i)}><i>{i + 1}</i>{x.n}</button>
+              ))}
+            </div>
+            <div className="ctrl">
+              <button className="btn" onClick={onPrev} disabled={si === 0}>← Previous</button>
+              <button className="play" onClick={togglePlay} aria-label={playing ? 'Pause' : 'Play'}>
+                <svg width="18" height="18" viewBox="0 0 18 18">{playing
+                  ? <><rect x="4" y="3" width="3.5" height="12" fill="#fff" /><rect x="10.5" y="3" width="3.5" height="12" fill="#fff" /></>
+                  : <path d="M5 3 L15 9 L5 15Z" fill="#fff" />}</svg>
+              </button>
+              <button className={`tog ${guided ? 'on' : ''}`} onClick={() => setGuided((g) => !g)}><b />Guided</button>
+              <button className="btn" onClick={() => setVoice((v) => !v)} aria-label="Narration">{voice ? '🔊' : '🔇'}</button>
+              <button className="btn" style={{ opacity: cc ? 1 : 0.45 }} onClick={() => setCc((c) => !c)}>CC</button>
+              <button className="btn" onClick={() => setRate((r) => RATES[(RATES.indexOf(r) + 1) % RATES.length])}>{rate}×</button>
+              <button className="btn" onClick={() => goScene(si)} title="Replay scene">↺</button>
+              <span className="sp" />
+              <button className="btn pri" onClick={onNext}>{si === scenes.length - 1 ? 'Finish ✓' : 'Next →'}</button>
+            </div>
+          </section>
+        </main>
+
+        <section className="panel explain">
+          <div className="tabs">
+            <button className={tab === 'E' ? 'on' : ''} onClick={() => setTab('E')}>Explain</button>
+            <button className={tab === 'S' ? 'on' : ''} onClick={() => setTab('S')}>Scenes · {scenes.length}</button>
+          </div>
+          {tab === 'E' ? (
+            <div>
+              <span className="chip">{s.tag}</span>
+              <span style={{ float: 'right', color: 'var(--mute)', fontSize: 13 }}>Scene {si + 1} / {scenes.length}</span>
+              <h3>{s.t}</h3>
+              <p>{s.say}</p>
+              <div className="key"><b className="t">KEY IDEA</b><span dangerouslySetInnerHTML={{ __html: s.key }} /></div>
+              <div className="cmd">{s.cmd.split('\n').map((x, i) => (
+                <div key={i}>{x.startsWith('$') ? <><span className="p">$</span>{x.slice(1)}</> : x}</div>
+              ))}</div>
+              <b className="sg" style={{ fontSize: 13, color: 'var(--mute)' }}>In this lesson you will</b>
+              <ul className="will">{lesson!.will?.map((w, i) => <li key={i}><i>{i + 1}</i>{w}</li>)}</ul>
+            </div>
+          ) : (
+            <div className="slist">{scenes.map((x, i) => (
+              <button key={i} className={i === si ? 'on' : ''} onClick={() => goScene(i)}>
+                <b>{i + 1}</b><span>{x.t}<br /><small style={{ color: 'var(--mute)' }}>{x.tag}</small></span>
+              </button>
+            ))}</div>
+          )}
+        </section>
+      </div>
+    </>
+  );
+}

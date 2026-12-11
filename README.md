@@ -1,0 +1,75 @@
+# The Ops Lab
+
+Animated, narrated DevOps lessons, from Linux to Kubernetes, CI/CD, AWS, Terraform and Grafana, one scene at a time.
+Built for beginners, working engineers and interview prep.
+
+## Run it
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm run build      # static site in ./out
+```
+
+## Deploy to Vercel
+
+1. Go to vercel.com → **Add New → Project** → import this GitHub repo.
+2. Framework preset: **Next.js**. Leave the build settings at their defaults.
+3. Click **Deploy**. Every push to `main` redeploys automatically.
+
+## Curriculum (9 tracks, in learning order)
+
+| # | Track | Ready now |
+|---|-------|-----------|
+| 1 | Linux | How Linux Works |
+| 2 | Networking | — |
+| 3 | Git | — |
+| 4 | Docker | How a Container Works |
+| 5 | Kubernetes | How Kubernetes Works |
+| 6 | CI/CD | — |
+| 7 | AWS Cloud Basics | — |
+| 8 | Terraform | — |
+| 9 | Prometheus & Grafana | — |
+
+Each track runs Beginner → Intermediate → Interview prep. The full lesson list is in `content/curriculum.ts`.
+
+## Roadmap
+
+- **Phase 1 (done):** Next.js project, lesson player, 3 lessons, full curriculum outline.
+- **Phase 2:** one core lesson for each new track (Networking, Git, CI/CD, AWS, Terraform, Grafana).
+- **Phase 3:** fill out every track, quizzes, interview question bank.
+- **Phase 4:** playground, hands-on labs, certification, team/student dashboards.
+
+## Lesson workflow
+
+1. **Pick the topic** in `content/curriculum.ts` (each planned lesson is a `soon(...)` entry).
+2. **Write the script:** 6 to 8 scenes, each with narration, a key idea and a real command.
+3. **Draw the scenes** with the helpers in `lib/svg.ts` (`node`, `zone`, `wire`, `dot`, `term`, `meter`, …) on a 720×390 canvas.
+4. **Add the file** `content/lessons/<id>.ts` and swap the `soon(...)` entry for the import.
+5. **Check** on desktop and phone with `npm run dev`, then push. Vercel deploys it.
+
+## How a scene is defined
+
+```ts
+{
+  tag: 'BOOT', n: 'Boot', t: 'Power on to login prompt',
+  stats: [['Stage','firmware'], ['Elapsed','0.0 s'], ['PID 1','systemd'], ['Target','multi-user']],
+  say: 'Narration, split into captions by sentence…',
+  key: 'Key idea, <b>bold allowed</b>.',
+  cmd: '$ systemd-analyze\nStartup finished in 2.1s',
+  svg: () => node(20,150,100,80,'Power','button',0.3) + wire('M60 190 L660 190') + dot('M70 190 L650 190', 5),
+}
+```
+
+## Project layout
+
+```
+app/                     pages (home, /learn/[track]/[lesson])
+components/Player.tsx    lesson player: scenes, narration, captions, progress
+components/Header.tsx
+content/curriculum.ts    9 tracks and every lesson
+content/lessons/*.ts     one file per finished lesson
+lib/svg.ts               drawing helpers for animated scenes
+```
+
+Narration uses the browser's built-in speech voice. Progress is saved in the browser.

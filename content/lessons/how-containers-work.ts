@@ -1,0 +1,40 @@
+// @ts-nocheck
+import { d, node, zone, wire, dot, txt, term, cross, meter } from '@/lib/svg';
+import type { Lesson } from '@/content/types';
+
+export const howContainersWork: Lesson = {id:'how-containers-work',t:'How a Container Works',min:9,lvl:'Beginner',will:['Compare containers with VMs','See image layers stack up','Find the namespaces and cgroups inside','Build, push and run an image'],scenes:[
+  {tag:'SETUP',n:'VM vs container',t:'Share the kernel, skip the OS',stats:[['Boot','<1 s'],['Size','~80 MB'],['VM boot','~40 s'],['VM size','~2 GB']],
+   say:'A virtual machine packs a whole guest operating system for every app. A container shares the host kernel and packs only the app and its libraries. That is why containers start in under a second and are a fraction of the size.',
+   key:'A container is <b>just a Linux process with walls around it</b>, not a tiny computer.',
+   cmd:'$ docker run --rm alpine echo hi\nhi   (0.4s)',
+   svg:()=>{const vm=(x,del)=>zone(x,20,300,330,'',del);return vm(30,0)+txt(180,46,'Virtual machines','h',.1)+[0,1,2].map(i=>node(48+i*92,64,84,40,'App '+(i+1),'',.3+i*.1)+node(48+i*92,110,84,40,'Libs','',.35+i*.1,'var(--card)','var(--line)')+node(48+i*92,156,84,40,'Guest OS','',.4+i*.1,'#fde2e2','#e5383b')).join('')+node(48,214,268,40,'Hypervisor','',.8,'var(--card)','var(--line)')+node(48,264,268,40,'Host OS + hardware','',.9,'var(--card)','var(--line)')
+    +vm(390,1.2)+txt(540,46,'Containers','h',1.3)+[0,1,2].map(i=>node(408+i*92,64,84,40,'App '+(i+1),'',1.5+i*.1,'var(--cz)')+node(408+i*92,110,84,40,'Libs','',1.55+i*.1,'var(--card)','var(--line)')).join('')+node(408,164,268,40,'Container runtime','',1.9,'var(--card)','var(--line)')+node(408,214,268,40,'Shared Linux kernel','',2,'var(--cz)')+node(408,264,268,40,'Hardware','',2.1,'var(--card)','var(--line)')}},
+  {tag:'IMAGE',n:'Layers',t:'An image is a stack of layers',stats:[['Layers','4'],['Image','142 MB'],['Shared','118 MB'],['Writable','thin']],
+   say:'An image is built from read-only layers stacked on top of each other: a base OS, then installed packages, then your code. When a container starts, Docker adds one thin writable layer on top. Many containers can share the same image layers.',
+   key:'Layers are <b>read-only and shared</b>. Only the top container layer is writable, and it disappears with the container.',
+   cmd:'$ docker history myapp\nCOPY . /app        3.1MB\nRUN pip install    21MB\nFROM python:3.12   118MB',
+   svg:()=>{const L=[['FROM python:3.12-slim','118 MB · base'],['RUN pip install -r req.txt','21 MB'],['COPY . /app','3.1 MB'],['CMD ["gunicorn","app:app"]','0 B · metadata']];return L.map((l,i)=>`<g class="pop" ${d(.2+i*.45)}><rect x="160" y="${300-i*58}" width="400" height="48" rx="8" fill="${i==0?'var(--zone)':'var(--card)'}" stroke="var(--c)" stroke-width="2"/><text class="m" x="180" y="${329-i*58}">${l[0]}</text><text class="s" x="540" y="${329-i*58}" text-anchor="end">${l[1]}</text></g>`).join('')
+    +`<g class="pop" ${d(2.2)}><rect x="160" y="60" width="400" height="48" rx="8" fill="var(--cz)" stroke="var(--c)" stroke-width="2" stroke-dasharray="6 4"/><text class="h" x="360" y="90" text-anchor="middle">Container layer (writable)</text></g>`+txt(620,90,'per container','s',2.4)+txt(620,250,'read-only','s',1.8)+txt(620,268,'shared','s',1.8)}},
+  {tag:'ISOLATION',n:'Namespaces',t:'Each container sees its own world',stats:[['PID inside','1'],['PID on host','48211'],['Net','eth0 own IP'],['Hostname','web-7f9c']],
+   say:'Namespaces give each container its own view of the system. Its own process list, where its app is PID 1. Its own network card and IP address. Its own filesystem and hostname. On the host, it is still just an ordinary process.',
+   key:'<b>Namespaces control what a process can see.</b> PID, network, mount, UTS, IPC and user.',
+   cmd:'$ docker exec web ps\nPID  CMD\n1    gunicorn',
+   svg:()=>zone(20,20,680,340,'HOST  ·  sees PIDs 48211, 48390',0)+[0,1].map(i=>{const x=50+i*330;return `<g class="pop" ${d(.4+i*.6)}><rect x="${x}" y="54" width="290" height="230" rx="12" fill="var(--card)" stroke="var(--c)" stroke-width="2.5"/><text class="h" x="${x+16}" y="80">${['web','api'][i]} container</text></g>`+['PID  1 · '+['gunicorn','node'][i],'NET  172.17.0.'+(2+i),'MNT  / (own rootfs)','UTS  '+['web-7f9c','api-21ab'][i]].map((r,j)=>`<g class="pop" ${d(.7+i*.6+j*.15)}><rect x="${x+16}" y="${96+j*44}" width="258" height="36" rx="8" fill="var(--cz)"/><text class="m" x="${x+28}" y="${119+j*44}">${r}</text></g>`).join('')}).join('')+txt(360,320,'Same kernel underneath. Different views on top.','s',2.4)},
+  {tag:'LIMITS',n:'cgroups',t:'Limit what it can use',stats:[['CPU limit','0.5 core'],['Memory','256 MiB'],['PIDs max','100'],['OOM kills','0']],
+   say:'Control groups, or cgroups, limit how much a container can use. Here we cap it at half a CPU core and 256 megabytes of memory. If the app tries to use more memory, the kernel stops it, so one noisy container cannot starve the others.',
+   key:'<b>Namespaces = what you see. cgroups = how much you get.</b>',
+   cmd:'$ docker run --cpus=0.5 --memory=256m myapp',
+   svg:()=>meter(80,70,560,'CPU','0.5 of 4 cores',.125,.2)+meter(80,150,560,'Memory','230 / 256 MiB',.9,.6)+meter(80,230,560,'PIDs','37 / 100',.37,1)+`<g class="pop" ${d(2.2)}><line x1="584" y1="150" x2="584" y2="196" stroke="#e5383b" stroke-width="3" stroke-dasharray="4 3"/><text x="584" y="214" text-anchor="middle" class="s" style="fill:#e5383b;font-weight:600">limit</text></g>`+term(160,290,400,['$ docker stats --no-stream myapp'],2.5)},
+  {tag:'BUILD',n:'Build',t:'Dockerfile to image',stats:[['Steps','5'],['Cached','3'],['Built','2'],['Time','4.2 s']],
+   say:'docker build reads the Dockerfile from top to bottom. Each instruction makes a layer. If nothing changed, Docker reuses the cached layer. That is why you copy your requirements file before your code: dependencies stay cached while your code changes.',
+   key:'Order matters. <b>Put what changes least at the top</b> so the cache does the work.',
+   cmd:'$ docker build -t myapp:1.4 .\n => CACHED [2/5] RUN pip install',
+   svg:()=>{const L=['FROM python:3.12-slim','WORKDIR /app','COPY req.txt .','RUN pip install -r req.txt','COPY . .'];return `<g class="pop"><rect x="30" y="30" width="330" height="${40+L.length*40}" rx="12" fill="#0d1222"/><text class="s" x="48" y="54" style="fill:#8b95b5">Dockerfile</text></g>`+L.map((l,i)=>`<text class="m pop" ${d(.2+i*.4)} x="48" y="${88+i*40}" style="fill:#d6e2ff">${l}</text>`+wire(`M360 ${83+i*40} L420 ${83+i*40}`,.4+i*.4)+`<g class="pop" ${d(.5+i*.4)}><rect x="420" y="${64+i*40}" width="270" height="34" rx="8" fill="${i<4&&i!=2?'var(--zone)':'var(--cz)'}" stroke="var(--line)"/><text class="s" x="436" y="${86+i*40}" style="fill:var(--ink);font-weight:600">${i<4&&i!=2?'✓ CACHED':'● BUILT'}  layer ${i+1}</text></g>`).join('')+txt(360,320,'myapp:1.4 ready','h',2.6)}},
+  {tag:'SHIP',n:'Ship',t:'Build once, run anywhere',stats:[['Registry','ghcr.io'],['Tag','myapp:1.4'],['Pulls','3 hosts'],['Drift','none']],
+   say:'You push the image to a registry like Docker Hub or GitHub Container Registry. Any server can pull that exact image and run it. The same bytes run on your laptop, in testing and in production, which ends the classic works on my machine problem.',
+   key:'<b>The image is the unit of delivery.</b> Same tag, same bytes, every environment.',
+   cmd:'$ docker push ghcr.io/team/myapp:1.4\n$ docker run -d -p 80:8000 ghcr.io/team/myapp:1.4',
+   svg:()=>node(30,150,140,70,'Laptop','docker build',.1)+wire('M170 185 L290 185',.5)+txt(230,172,'push','m',.5)+node(290,140,150,90,'Registry','ghcr.io',.7,'var(--cz)')
+    +['dev','staging','prod'].map((s,i)=>wire(`M440 185 L540 ${80+i*105}`,1.2)+node(540,55+i*105,150,52,s,'docker run',1.4+i*.2)).join('')+txt(490,150,'pull','m',1.2)
+    +dot('M170 185 L290 185',1.2,'var(--c)',.6)+dot('M440 185 L540 80',1.4,'var(--c)',1.6,6)+dot('M440 185 L540 185',1.4,'var(--c)',1.8,6)+dot('M440 185 L540 290',1.4,'var(--c)',2,6)}
+ ]};
