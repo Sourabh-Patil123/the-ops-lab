@@ -5,6 +5,7 @@ import { howK8sWorks } from './lessons/how-k8s-works';
 import { requestJourney } from './lessons/request-journey';
 import { gitInternals } from './lessons/git-internals';
 import { pipeline } from './lessons/pipeline';
+import { regionsVpc } from './lessons/regions-vpc';
 
 const soon = (id: string, t: string, min: number, lvl: Lesson['lvl'] = 'Beginner'): Lesson => ({ id, t, min, lvl });
 
@@ -54,7 +55,7 @@ export const TRACKS: Track[] = [
     soon('cicd-interview', 'CI/CD Interview Questions', 10, 'Interview prep'),
   ] },
   { id: 'aws', name: 'AWS Cloud Basics', blurb: 'The cloud most teams run on.', color: '#c77700', tint: ['#fff5e0', '#2a1c04'], lessons: [
-    soon('regions-vpc', 'Regions, AZs and VPCs', 10),
+    regionsVpc,
     soon('ec2-s3-iam', 'EC2, S3 and IAM', 11),
     soon('eks-ecs', 'Containers on AWS: ECS and EKS', 10, 'Intermediate'),
     soon('aws-cost', 'Cloud Cost Basics', 8),
