@@ -1,11 +1,12 @@
 import Link from 'next/link';
+import ThemeToggle from './ThemeToggle';
 
 export function Logo() {
   return (
     <div className="logo">
       <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden>
-        <path d="M9 4 L9 11 L4 21 Q3.5 23 6 23 L20 23 Q22.5 23 22 21 L17 11 L17 4" fill="none" stroke="#1240e0" strokeWidth="2.6" strokeLinejoin="round" />
-        <path d="M7 4 L19 4" stroke="#1240e0" strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M9 4 L9 11 L4 21 Q3.5 23 6 23 L20 23 Q22.5 23 22 21 L17 11 L17 4" fill="none" stroke="#e8692f" strokeWidth="2.6" strokeLinejoin="round" />
+        <path d="M7 4 L19 4" stroke="#e8692f" strokeWidth="2.6" strokeLinecap="round" />
         <circle cx="11" cy="18" r="2" fill="#c2410c" /><circle cx="16" cy="20" r="1.4" fill="#c2410c" />
       </svg>
     </div>
@@ -15,7 +16,7 @@ export function Logo() {
 export default function Header({ onMenu }: { onMenu?: () => void }) {
   return (
     <header>
-      <Link href="/" style={{ display: 'flex', gap: 14, alignItems: 'center', color: '#fff', textDecoration: 'none' }}>
+      <Link href="/" style={{ display: 'flex', gap: 14, alignItems: 'center', color: 'inherit', textDecoration: 'none' }}>
         <Logo />
         <div className="brand"><b>The Ops Lab</b><span>Learn how the stack really works</span></div>
       </Link>
@@ -25,7 +26,10 @@ export default function Header({ onMenu }: { onMenu?: () => void }) {
         <button title="Coming in Phase 4">Labs</button>
         <button title="Coming in Phase 4">Certification</button>
       </nav>
-      {onMenu && <button className="menu" onClick={onMenu}>Course ▾</button>}
+      <div className="hdr-r">
+        <ThemeToggle />
+        {onMenu && <button className="menu" onClick={onMenu}>Course ▾</button>}
+      </div>
     </header>
   );
 }

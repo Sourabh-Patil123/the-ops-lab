@@ -72,4 +72,4 @@ content/lessons/*.ts     one file per finished lesson
 lib/svg.ts               drawing helpers for animated scenes
 ```
 
-Narration uses the browser's built-in speech voice. Progress is saved in the browser.
+Narration uses the browser's built-in speech voice. Progress and your day/night theme choice are saved in the browser.
