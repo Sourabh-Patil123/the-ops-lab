@@ -6,6 +6,10 @@ import { requestJourney } from './lessons/request-journey';
 import { gitInternals } from './lessons/git-internals';
 import { pipeline } from './lessons/pipeline';
 import { regionsVpc } from './lessons/regions-vpc';
+import { systemdLesson } from './lessons/systemd';
+import { usersPermissions } from './lessons/users-permissions';
+import { bash } from './lessons/bash';
+import { linuxInterview } from './lessons/linux-interview';
 
 const soon = (id: string, t: string, min: number, lvl: Lesson['lvl'] = 'Beginner'): Lesson => ({ id, t, min, lvl });
 
@@ -14,10 +18,10 @@ const soon = (id: string, t: string, min: number, lvl: Lesson['lvl'] = 'Beginner
 export const TRACKS: Track[] = [
   { id: 'linux', name: 'Linux', blurb: 'The operating system under everything.', color: '#c2410c', tint: ['#fff1e8', '#2a1608'], lessons: [
     howLinuxWorks,
-    soon('systemd', 'Services with systemd', 8),
-    soon('users-permissions', 'Users, Groups and sudo', 8),
-    soon('bash', 'Bash Scripting for Ops', 12, 'Intermediate'),
-    soon('linux-interview', 'Linux Interview Questions', 10, 'Interview prep'),
+    systemdLesson,
+    usersPermissions,
+    bash,
+    linuxInterview,
   ] },
   { id: 'networking', name: 'Networking', blurb: 'How a request finds your server.', color: '#0e7490', tint: ['#e3f6fa', '#082128'], lessons: [
     requestJourney,
