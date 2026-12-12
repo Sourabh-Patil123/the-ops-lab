@@ -21,6 +21,11 @@ import { compose } from './lessons/compose';
 import { dockerNet } from './lessons/docker-net';
 import { imageSecurity } from './lessons/image-security';
 import { dockerInterview } from './lessons/docker-interview';
+import { deployments } from './lessons/deployments';
+import { configSecrets } from './lessons/config-secrets';
+import { helm } from './lessons/helm';
+import { k8sDebug } from './lessons/k8s-debug';
+import { k8sInterview } from './lessons/k8s-interview';
 
 const soon = (id: string, t: string, min: number, lvl: Lesson['lvl'] = 'Beginner'): Lesson => ({ id, t, min, lvl });
 
@@ -56,11 +61,11 @@ export const TRACKS: Track[] = [
   ] },
   { id: 'kubernetes', name: 'Kubernetes', blurb: 'Run containers at scale.', color: '#4f46e5', tint: ['#eef0ff', '#16163a'], lessons: [
     howK8sWorks,
-    soon('deployments', 'Deployments and Rolling Updates', 10, 'Intermediate'),
-    soon('config-secrets', 'ConfigMaps and Secrets', 8, 'Intermediate'),
-    soon('helm', 'Packaging with Helm', 9, 'Intermediate'),
-    soon('k8s-debug', 'Debugging Pods', 11, 'Intermediate'),
-    soon('k8s-interview', 'Kubernetes Interview Questions', 12, 'Interview prep'),
+    deployments,
+    configSecrets,
+    helm,
+    k8sDebug,
+    k8sInterview,
   ] },
   { id: 'cicd', name: 'CI/CD', blurb: 'From git push to production, automatically.', color: '#7c2d92', tint: ['#f7ecfa', '#22102a'], lessons: [
     pipeline,
