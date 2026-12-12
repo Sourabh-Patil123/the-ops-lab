@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Header from './Header';
 
-type Mode = 'linux' | 'docker' | 'k8s';
+type Mode = 'linux' | 'docker' | 'k8s' | 'git' | 'tf';
 type Line = { t: 'in' | 'out' | 'err' | 'note'; s: string };
 type Res = { out: string; err?: boolean; why: string };
 
@@ -24,18 +24,27 @@ const pname = () => 'web-7d4f-' + Math.random().toString(36).slice(2, 7);
 const MODES: { id: Mode; label: string; prompt: string; hint: string; tries: [string, string][] }[] = [
   { id: 'linux', label: 'Linux', prompt: 'ops@opslab', hint: 'A Linux shell with a small pretend filesystem.', tries: [
     ['pwd', 'where am I?'], ['ls -l', 'list files with details'], ['cat notes.txt', 'print a file'], ['cd app', 'move into a folder'],
-    ['cat /var/log/app.log', 'read a log'], ['grep ERROR /var/log/app.log', 'search a file'], ['mkdir scripts', 'make a folder'], ['ps', 'running processes'], ['df -h', 'disk space'], ['free -h', 'memory'] ] },
+    ['cat /var/log/app.log', 'read a log'], ['grep ERROR /var/log/app.log', 'search a file'], ['mkdir scripts', 'make a folder'], ['ps', 'running processes'], ['df -h', 'disk space'], ['free -h', 'memory'],
+    ['cat /var/log/app.log | grep ERROR | wc -l', 'pipe commands together'], ['tail -n 2 /var/log/app.log', 'last lines of a file'], ['find / -name "*.py"', 'search for files'], ['chmod 755 notes.txt', 'change permissions'] ] },
   { id: 'docker', label: 'Docker', prompt: 'ops@opslab', hint: 'Run and manage pretend containers.', tries: [
     ['docker images', 'images on this machine'], ['docker run -d --name web -p 8080:80 nginx', 'start a container'], ['docker ps', 'running containers'],
-    ['docker logs web', 'see its output'], ['docker stop web', 'stop it'], ['docker ps -a', 'include stopped ones'], ['docker rm web', 'remove it'] ] },
+    ['docker logs web', 'see its output'], ['docker exec web ls /usr/share/nginx/html', 'run a command inside'], ['docker inspect web', 'low-level details'], ['docker stop web', 'stop it'], ['docker ps -a', 'include stopped ones'], ['docker rm web', 'remove it'],
+    ['docker build -t myapp:1.0 .', 'build an image'], ['docker network ls', 'networks'], ['docker volume create pgdata', 'make a volume'], ['docker compose up -d', 'start a whole stack'], ['docker compose down', 'stop the stack'] ] },
   { id: 'k8s', label: 'kubectl', prompt: 'ops@opslab', hint: 'A pretend Kubernetes cluster running a 3-replica Deployment.', tries: [
     ['kubectl get nodes', 'cluster machines'], ['kubectl get pods', 'running pods'], ['kubectl get deploy', 'deployments'], ['kubectl scale deploy/web --replicas=5', 'add pods'],
-    ['kubectl delete pod <name>', 'watch it self-heal'], ['kubectl get svc', 'services'], ['kubectl logs <pod>', 'pod output'], ['kubectl rollout restart deploy/web', 'replace every pod'] ] },
+    ['kubectl delete pod <name>', 'watch it self-heal'], ['kubectl get svc', 'services'], ['kubectl logs <pod>', 'pod output'], ['kubectl rollout restart deploy/web', 'replace every pod'],
+    ['kubectl apply -f web.yaml', 'deploy from a file'], ['kubectl get all', 'everything at once'], ['kubectl get events', 'what happened recently'], ['kubectl top pods', 'CPU and memory'], ['kubectl rollout undo deploy/web', 'go back a version'], ['kubectl get pods -n kube-system', 'another namespace'] ] },
+  { id: 'git', label: 'Git', prompt: 'ops@opslab', hint: 'A pretend Git repository with a few commits.', tries: [
+    ['git status', 'what changed?'], ['git log --oneline', 'history'], ['git add app.py', 'stage a file'], ['git commit -m "Fix cart"', 'save a snapshot'], ['git branch', 'list branches'],
+    ['git switch -c feature/search', 'new branch'], ['git switch main', 'back to main'], ['git merge feature/search', 'join the branch'], ['git push origin main', 'share it'], ['git diff', 'see unstaged changes'] ] },
+  { id: 'tf', label: 'Terraform', prompt: 'ops@opslab', hint: 'A pretend Terraform project that builds a VPC and an S3 bucket.', tries: [
+    ['terraform init', 'download providers'], ['terraform fmt', 'tidy the code'], ['terraform validate', 'check syntax'], ['terraform plan', 'preview changes'], ['terraform apply', 'make it real'],
+    ['terraform state list', 'what Terraform manages'], ['terraform output', 'show outputs'], ['terraform plan', 'plan again: no changes'], ['terraform destroy', 'remove everything'] ] },
 ];
 
 export default function Playground() {
   const [mode, setMode] = useState<Mode>('linux');
-  const [lines, setLines] = useState<Record<Mode, Line[]>>({ linux: [], docker: [], k8s: [] });
+  const [lines, setLines] = useState<Record<Mode, Line[]>>({ linux: [], docker: [], k8s: [], git: [], tf: [] });
   const [why, setWhy] = useState('Type a command, or click one on the right. Try "help".');
   const [input, setInput] = useState('');
   const [hist, setHist] = useState<string[]>([]);
@@ -45,6 +54,8 @@ export default function Playground() {
   const images = useRef(['nginx:latest', 'python:3.12-slim', 'redis:7']);
   const ctrs = useRef<Ctr[]>([]);
   const pods = useRef<Pod[]>([0, 1, 2].map(() => ({ name: pname(), ready: true })));
+  const repo = useRef({ branch: 'main', branches: ['main'], staged: [] as string[], modified: ['app.py', 'README.md'], log: { main: ['7b3d0a1 Add cart', 'c1e2f90 Initial commit'] } as Record<string, string[]>, ahead: 0 });
+  const tf = useRef({ init: false, applied: false });
   const endRef = useRef<HTMLDivElement>(null);
   const inRef = useRef<HTMLInputElement>(null);
 
@@ -65,10 +76,19 @@ export default function Playground() {
   };
   const kids = (dir: string) => Object.keys(fs.current).filter((k) => k !== dir && k.startsWith(dir === '/' ? '/' : dir + '/') && !k.slice(dir === '/' ? 1 : dir.length + 1).includes('/'));
 
-  const linux = (cmd: string, a: string[]): Res => {
+  const linux = (cmd: string, a: string[], stdin?: string): Res => {
     const f = fs.current;
+    const src = (fileArg?: string): string | null => { if (fileArg) { const c = f[abs(fileArg)]; return typeof c === 'string' ? c : null; } return stdin ?? null; };
+    const nArg = () => { const i = a.indexOf('-n'); return i >= 0 ? +a[i + 1] || 10 : 10; };
+    const fileOf = () => a.filter((x, i) => !x.startsWith('-') && a[i - 1] !== '-n')[0];
     switch (cmd) {
-      case 'help': return { out: 'pwd  ls [-l]  cd DIR  cat FILE  echo TEXT  grep WORD FILE  mkdir DIR  touch FILE  rm FILE\nwhoami  id  hostname  uname -a  ps  df -h  free -h  uptime  history  clear', why: 'These are the everyday commands from the Linux track.' };
+      case 'head': case 'tail': { const c = src(fileOf()); if (c === null) return { out: `${cmd}: missing or unknown file`, err: true, why: `${cmd} needs a file, or input from a pipe.` }; const L = c.trimEnd().split('\n'); return { out: (cmd === 'head' ? L.slice(0, nArg()) : L.slice(-nArg())).join('\n'), why: cmd === 'head' ? 'head shows the first lines (10 by default, -n to change).' : 'tail shows the last lines. tail -f follows a log as it grows.' }; }
+      case 'wc': { const c = src(fileOf()); if (c === null) return { out: 'wc: missing file', err: true, why: 'wc needs a file or piped input.' }; const L = c.trimEnd() ? c.trimEnd().split('\n') : []; return { out: a.includes('-l') ? String(L.length) : `${L.length} ${c.split(/\s+/).filter(Boolean).length} ${c.length}`, why: 'wc counts lines, words and bytes. wc -l counts lines only, great at the end of a pipe.' }; }
+      case 'sort': { const c = src(fileOf()); if (c === null) return { out: 'sort: missing input', err: true, why: 'sort needs a file or piped input.' }; return { out: c.trimEnd().split('\n').sort().join('\n'), why: 'sort orders lines. sort | uniq -c is a classic way to count repeats.' }; }
+      case 'chmod': { const t = a[1] && abs(a[1]); if (!a[0] || !t || !(t in f)) return { out: 'usage: chmod MODE FILE', err: true, why: 'chmod needs a mode like 755 and an existing file.' }; return { out: '', why: `chmod ${a[0]} sets permissions as owner/group/others digits (r=4, w=2, x=1). ${a[0] === '755' ? '755 = owner rwx, others r-x.' : ''}` }; }
+      case 'chown': { const t = a[1] && abs(a[1]); if (!a[0] || !t || !(t in f)) return { out: 'usage: chown USER:GROUP FILE', err: true, why: 'chown needs an owner and an existing file.' }; return { out: `chown: changing ownership of '${a[1]}': Operation not permitted`, err: true, why: 'Only root can give files away. On a real server you would run sudo chown.' }; }
+      case 'find': { const ni = a.indexOf('-name'); const pat = ni >= 0 ? (a[ni + 1] || '').replace(/["']/g, '') : ''; const base = abs(a[0] && !a[0].startsWith('-') ? a[0] : '.'); const re = new RegExp('^' + pat.replace(/\./g, '\\.').replace(/\*/g, '.*') + '$'); const hits = Object.keys(f).filter((k) => k.startsWith(base === '/' ? '/' : base) && (!pat || re.test(k.split('/').pop()!))).sort(); return { out: hits.join('\n') || '(no matches)', why: 'find walks folders and matches names. find / -name "*.log" -mtime -1 finds logs changed today.' }; }
+      case 'help': return { out: 'pwd  ls [-l]  cd DIR  cat FILE  head/tail [-n N] FILE  wc [-l]  sort  grep WORD [FILE]  find DIR -name PAT\nmkdir DIR  touch FILE  rm FILE  chmod MODE FILE  chown U:G FILE  echo TEXT\nwhoami  id  hostname  uname -a  ps  df -h  free -h  uptime  history  clear\nPipes work:  cat /var/log/app.log | grep ERROR | wc -l', why: 'These are the everyday commands from the Linux track.' };
       case 'pwd': return { out: cwd.current, why: 'pwd prints the working directory: the folder you are in now.' };
       case 'ls': {
         const long = a.includes('-l'); const target = abs(a.find((x) => !x.startsWith('-')) || '.');
@@ -91,7 +111,7 @@ export default function Playground() {
         return { out: c.trimEnd(), why: 'cat prints a whole file. For long files use less, or tail -f to follow a log.' };
       }
       case 'grep': {
-        const [w, file] = a; const c = file ? f[abs(file)] : undefined;
+        const [w, file] = a; const c = file ? f[abs(file)] : stdin;
         if (!w || typeof c !== 'string') return { out: 'usage: grep WORD FILE', err: true, why: 'grep needs a word and a file that exists.' };
         const hit = c.split('\n').filter((l) => l.includes(w));
         return { out: hit.join('\n') || '(no matches)', why: 'grep prints only the lines containing the word. Combine with pipes: cat log | grep ERROR | wc -l.' };
@@ -126,7 +146,7 @@ export default function Playground() {
     const [sub, ...r] = a; const C = ctrs.current;
     const find = (n?: string) => C.find((c) => c.name === n || c.id.startsWith(n || '#'));
     switch (sub) {
-      case undefined: case 'help': return { out: 'docker images | pull IMG | run [-d] [--name N] [-p H:C] IMG | ps [-a] | logs N | stop N | start N | rm N', why: 'The core Docker commands from the Docker track.' };
+      case undefined: case 'help': return { out: 'docker images | pull IMG | run [-d] [--name N] [-p H:C] IMG | ps [-a] | logs N | exec N CMD | inspect N\nstop N | start N | rm N | build -t TAG . | network ls|create | volume ls|create | compose up -d|ps|down', why: 'The core Docker commands from the Docker track.' };
       case 'images': return { out: 'REPOSITORY   TAG         IMAGE ID       SIZE\n' + images.current.map((i) => { const [r1, t] = i.split(':'); return `${r1.padEnd(12)} ${t.padEnd(11)} ${rid().slice(0, 12)}   ${r1 === 'nginx' ? '188MB' : r1 === 'redis' ? '117MB' : '130MB'}`; }).join('\n'), why: 'Images are read-only templates stored locally. Containers are started from them.' };
       case 'pull': { const img = r[0]?.includes(':') ? r[0] : `${r[0]}:latest`; if (!r[0]) return { out: 'usage: docker pull IMAGE', err: true, why: 'Name an image, like redis:7.' }; if (!images.current.includes(img)) images.current.push(img); return { out: `${img.split(':')[1]}: Pulling from library/${img.split(':')[0]}\nStatus: Downloaded newer image for ${img}`, why: 'pull downloads an image\'s layers from a registry (Docker Hub by default).' }; }
       case 'run': {
@@ -141,18 +161,28 @@ export default function Playground() {
       case 'logs': { const c = find(r[0]); if (!c) return { out: `Error: No such container: ${r[0] ?? ''}`, err: true, why: 'Use the name or ID from docker ps.' }; return { out: c.image.startsWith('nginx') ? '/docker-entrypoint.sh: Configuration complete; ready for start up\n172.17.0.1 - - [12/Dec/2026:10:42:07] "GET / HTTP/1.1" 200 615' : c.image.startsWith('redis') ? '1:M 12 Dec 10:42:07.001 * Ready to accept connections tcp' : 'hello from the ops lab', why: 'logs shows what the container printed to stdout/stderr. Add -f to follow live.' }; }
       case 'stop': case 'start': { const c = find(r[0]); if (!c) return { out: `Error: No such container: ${r[0] ?? ''}`, err: true, why: 'Use the name or ID from docker ps -a.' }; c.status = sub === 'stop' ? 'Exited' : 'Up'; return { out: c.name, why: sub === 'stop' ? 'stop sends SIGTERM, waits up to 10 s, then SIGKILL. The container still exists (docker ps -a).' : 'start restarts a stopped container with the same settings.' }; }
       case 'rm': { const c = find(r.find((x) => !x.startsWith('-'))); if (!c) return { out: `Error: No such container: ${r[0] ?? ''}`, err: true, why: 'Use the name or ID from docker ps -a.' }; if (c.status === 'Up' && !r.includes('-f')) return { out: `Error: cannot remove running container ${c.name}. Stop it first or use -f`, err: true, why: 'Stop it with docker stop, or force with docker rm -f.' }; ctrs.current = C.filter((x) => x !== c); return { out: c.name, why: 'rm deletes the container and its writable layer. The image stays.' }; }
+      case 'exec': { const c = find(r.filter((x) => !x.startsWith('-'))[0]); const cmd2 = r.filter((x) => !x.startsWith('-')).slice(1).join(' '); if (!c) return { out: `Error: No such container: ${r[0] ?? ''}`, err: true, why: 'Use a running container name from docker ps.' }; if (c.status !== 'Up') return { out: `Error: container ${c.name} is not running`, err: true, why: 'exec only works on running containers. Start it first.' }; const outs: Record<string, string> = { ls: 'bin  etc  home  usr  var', 'ls /usr/share/nginx/html': '50x.html  index.html', hostname: c.id.slice(0, 12), env: 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin\nHOSTNAME=' + c.id.slice(0, 12), sh: '# (interactive shell opened, type exit to leave)', bash: 'root@' + c.id.slice(0, 12) + ':/#' }; return { out: outs[cmd2] ?? `ran "${cmd2}" inside ${c.name}`, why: 'exec runs a command inside a running container. docker exec -it NAME sh gives you a shell for debugging.' }; }
+      case 'inspect': { const c = find(r[0]); if (!c) return { out: `Error: No such object: ${r[0] ?? ''}`, err: true, why: 'Inspect a container name or ID from docker ps -a.' }; return { out: JSON.stringify([{ Id: c.id, Name: '/' + c.name, State: { Status: c.status === 'Up' ? 'running' : 'exited', ExitCode: 0 }, Config: { Image: c.image }, NetworkSettings: { IPAddress: '172.17.0.2', Ports: c.ports || null } }], null, 2), why: 'inspect prints the full JSON config: state, IP, mounts, ports. Add -f "{{.State.Status}}" to pick one field.' }; }
+      case 'build': { const ti = r.indexOf('-t'); const tag = ti >= 0 ? r[ti + 1] : ''; if (!tag || !r.includes('.')) return { out: 'usage: docker build -t NAME:TAG .', err: true, why: 'Give a tag with -t and the build folder, usually a dot.' }; const full = tag.includes(':') ? tag : tag + ':latest'; if (!images.current.includes(full)) images.current.push(full); return { out: '[+] Building 4.2s (8/8) FINISHED\n => [1/3] FROM python:3.12-slim                 CACHED\n => [2/3] COPY app.py .                          0.1s\n => [3/3] CMD ["python","app.py"]                0.0s\n => naming to docker.io/library/' + full, why: 'build reads the Dockerfile in the folder and creates an image, one layer per step. Unchanged steps come from the cache.' }; }
+      case 'network': { if (r[0] === 'create' && r[1]) return { out: rid() + rid(), why: `Created network ${r[1]}. Containers on it can reach each other by name.` }; return { out: 'NETWORK ID     NAME      DRIVER    SCOPE\n' + rid().slice(0, 12) + '   bridge    bridge    local\n' + rid().slice(0, 12) + '   host      host      local\n' + rid().slice(0, 12) + '   none      null      local', why: 'Every Docker host has bridge, host and none networks. Make your own with docker network create for name-based DNS.' }; }
+      case 'volume': { if (r[0] === 'create' && r[1]) return { out: r[1], why: `Created volume ${r[1]}. Mount it with -v ${r[1]}:/path so data survives container removal.` }; return { out: 'DRIVER    VOLUME NAME\nlocal     pgdata', why: 'Volumes are Docker-managed storage that outlives containers.' }; }
+      case 'compose': { const v = r[0]; if (v === 'up') { ['web', 'db'].forEach((n) => { const nm = 'shop-' + n + '-1'; if (!find(nm)) C.push({ id: rid(), name: nm, image: n === 'web' ? 'shop-web' : 'postgres:16', status: 'Up', ports: n === 'web' ? '0.0.0.0:8000->8000/tcp' : '5432/tcp' }); else find(nm)!.status = 'Up'; }); return { out: '✔ Network shop_default  Created\n✔ Container shop-db-1   Healthy\n✔ Container shop-web-1  Started', why: 'compose up starts every service in compose.yaml on its own network. Run docker ps to see them.' }; } if (v === 'down') { ctrs.current = C.filter((c) => !c.name.startsWith('shop-')); return { out: '✔ Container shop-web-1  Removed\n✔ Container shop-db-1   Removed\n✔ Network shop_default  Removed', why: 'compose down stops and removes the stack. Named volumes are kept unless you add -v.' }; } if (v === 'ps') return docker(['ps']); return { out: 'usage: docker compose up -d | down | ps', err: true, why: 'Try compose up -d, compose ps or compose down.' }; }
       default: return { out: `docker: '${sub}' is not a docker command in this playground.`, err: true, why: 'Type docker help to see what is supported.' };
     }
   };
 
   const k8s = (a: string[]): Res => {
+    const nsi = a.indexOf('-n'); const ns = nsi >= 0 ? a[nsi + 1] : ''; if (nsi >= 0) a = a.filter((_, i) => i !== nsi && i !== nsi + 1);
     const [verb, ...r] = a; const P = pods.current;
     const podsTable = () => 'NAME              READY   STATUS              RESTARTS   AGE\n' + P.map((p) => `${p.name.padEnd(17)} ${p.ready ? '1/1' : '0/1'}     ${(p.ready ? 'Running' : 'ContainerCreating').padEnd(19)} 0          ${p.ready ? '12m' : '1s'}`).join('\n');
     const settle = () => setTimeout(() => { pods.current.forEach((p) => (p.ready = true)); }, 2500);
     switch (verb) {
-      case undefined: case 'help': return { out: 'kubectl get pods|deploy|svc|nodes | describe pod NAME | logs POD | scale deploy/web --replicas=N | delete pod NAME | rollout restart deploy/web', why: 'The core kubectl commands from the Kubernetes track.' };
+      case undefined: case 'help': return { out: 'kubectl get pods|deploy|svc|nodes|all|events [-n NS] | describe pod NAME | logs POD | top pods|nodes\napply -f FILE | scale deploy/web --replicas=N | delete pod NAME | rollout restart|undo|status deploy/web', why: 'The core kubectl commands from the Kubernetes track.' };
       case 'get': {
         const what = (r[0] || '').replace(/s$/, '');
+        if ((what === 'pod' || what === 'po') && ns === 'kube-system') return { out: 'NAME                             READY   STATUS    RESTARTS   AGE\ncoredns-7db6d8ff4d-2xk9p         1/1     Running   0          30d\netcd-node-1                      1/1     Running   0          30d\nkube-apiserver-node-1            1/1     Running   0          30d\nkube-proxy-8j2kd                 1/1     Running   0          30d\nkube-scheduler-node-1            1/1     Running   0          30d', why: '-n picks a namespace. kube-system holds the cluster\'s own components: DNS, API server, scheduler.' };
+        if (what === 'all') return { out: podsTable().split('\n').map((l, i) => i ? 'pod/' + l : l).join('\n') + '\n\nNAME          TYPE        CLUSTER-IP   PORT(S)\nservice/web   ClusterIP   10.96.4.12   80/TCP\n\nNAME                  READY   UP-TO-DATE   AVAILABLE\ndeployment.apps/web   ' + P.filter((p) => p.ready).length + '/' + P.length + '     ' + P.length + '            ' + P.filter((p) => p.ready).length, why: 'get all shows pods, services, deployments and replicasets together (not ConfigMaps or Secrets).' };
+        if (what === 'event' || what === 'ev') return { out: 'LAST SEEN   TYPE     REASON              OBJECT                 MESSAGE\n2m          Normal   ScalingReplicaSet   deployment/web         Scaled up replica set web-7d4f to ' + P.length + '\n2m          Normal   Scheduled           pod/' + P[0]?.name + '   Successfully assigned to node-2\n2m          Normal   Pulled              pod/' + P[0]?.name + '   Container image already present\n2m          Normal   Started             pod/' + P[0]?.name + '   Started container web', why: 'Events are the cluster\'s recent history: scheduling, pulls, restarts, failures. First stop when debugging.' };
         if (what === 'pod' || what === 'po') return { out: podsTable(), why: 'Each pod runs your container. The Deployment keeps the count at the desired number.' };
         if (what === 'deploy' || what === 'deployment') return { out: `NAME   READY   UP-TO-DATE   AVAILABLE   AGE\nweb    ${P.filter((p) => p.ready).length}/${P.length}     ${P.length}            ${P.filter((p) => p.ready).length}           12m`, why: 'READY shows ready pods / desired pods. Change the desired number with kubectl scale.' };
         if (what === 'svc' || what === 'service') return { out: 'NAME         TYPE        CLUSTER-IP     PORT(S)   AGE\nkubernetes   ClusterIP   10.96.0.1      443/TCP   30d\nweb          ClusterIP   10.96.4.12     80/TCP    12m', why: 'The web Service gives the pods one stable address and spreads traffic across them.' };
@@ -172,7 +202,11 @@ export default function Playground() {
       }
       case 'describe': { const p = P.find((x) => x.name === r[1]) || P[0]; return { out: `Name:         ${p.name}\nNamespace:    default\nNode:         node-2/10.0.11.21\nStatus:       ${p.ready ? 'Running' : 'Pending'}\nContainers:\n  web:\n    Image:      ghcr.io/team/web:1.6\n    Ready:      ${p.ready}\nEvents:\n  Normal  Scheduled  12m  default-scheduler  Successfully assigned default/${p.name} to node-2\n  Normal  Pulled     12m  kubelet            Container image "ghcr.io/team/web:1.6" already present\n  Normal  Started    12m  kubelet            Started container web`, why: 'describe shows details and, most usefully, the Events at the bottom. Always read them when a pod misbehaves.' }; }
       case 'logs': { const p = P.find((x) => x.name === r[0]); if (!p) return { out: `error: pods "${r[0] ?? ''}" not found`, err: true, why: 'Copy a pod name from kubectl get pods.' }; return { out: '10:41:58 INFO  booting web 1.6\n10:42:01 INFO  listening on :8000\n10:42:07 INFO  GET /health 200 2ms', why: 'logs shows the container output. Add --previous to see the last crashed run.' }; }
+      case 'apply': { if (!r.includes('-f')) return { out: 'usage: kubectl apply -f FILE', err: true, why: 'apply needs a manifest file with -f.' }; return { out: 'deployment.apps/web configured\nservice/web unchanged', why: 'apply sends the YAML to the API server and only changes what differs. It is declarative: describe the end state, Kubernetes gets there.' }; }
+      case 'top': { if ((r[0] || '').startsWith('node')) return { out: 'NAME     CPU(cores)   CPU%   MEMORY(bytes)   MEMORY%\nnode-1   312m         15%    2104Mi          54%\nnode-2   488m         24%    2630Mi          68%\nnode-3   201m         10%    1540Mi          40%', why: 'top nodes shows live CPU and memory per machine (needs metrics-server).' }; return { out: 'NAME              CPU(cores)   MEMORY(bytes)\n' + P.map((p, i) => `${p.name.padEnd(17)} ${String(40 + i * 7) + 'm'}          ${110 + i * 9}Mi`).join('\n'), why: 'top pods shows live usage. Compare with requests and limits to size your pods.' }; }
       case 'rollout': {
+        if (r[0] === 'undo') { pods.current = P.map(() => ({ name: pname(), ready: false })); settle(); return { out: 'deployment.apps/web rolled back', why: 'rollout undo returns to the previous revision with a rolling update. See history with kubectl rollout history.' }; }
+        if (r[0] === 'status') return { out: P.every((p) => p.ready) ? 'deployment "web" successfully rolled out' : `Waiting for deployment "web" rollout to finish: ${P.filter((p) => p.ready).length} of ${P.length} updated replicas are available...`, why: 'rollout status waits for a deployment to finish. Handy in CI after kubectl apply.' };
         if (r[0] !== 'restart') return { out: 'usage: kubectl rollout restart deploy/web', err: true, why: 'Try rollout restart deploy/web.' };
         pods.current = P.map(() => ({ name: pname(), ready: false })); settle();
         return { out: 'deployment.apps/web restarted', why: 'A rolling restart replaces every pod one by one with no downtime. Useful after changing a ConfigMap.' };
@@ -181,17 +215,62 @@ export default function Playground() {
     }
   };
 
+  const git = (a: string[]): Res => {
+    const g = repo.current; const [sub, ...r] = a; const h = () => Math.random().toString(16).slice(2, 9);
+    switch (sub) {
+      case undefined: case 'help': return { out: 'git status | add FILE|. | commit -m MSG | log --oneline | diff | branch | switch [-c] NAME | merge NAME | push | pull', why: 'The everyday Git commands from the Git track.' };
+      case 'status': return { out: `On branch ${g.branch}\n` + (g.staged.length ? 'Changes to be committed:\n' + g.staged.map((f) => `\tmodified:   ${f}`).join('\n') + '\n' : '') + (g.modified.length ? 'Changes not staged for commit:\n' + g.modified.map((f) => `\tmodified:   ${f}`).join('\n') : (g.staged.length ? '' : 'nothing to commit, working tree clean')), why: 'status shows staged changes (go into the next commit) and unstaged ones (still only in your files).' };
+      case 'add': { const pick = r[0] === '.' ? [...g.modified] : g.modified.filter((f) => r.includes(f)); if (!pick.length) return { out: `fatal: pathspec '${r[0] ?? ''}' did not match any modified files`, err: true, why: 'Add a file listed under "not staged" in git status, or use git add . for all.' }; g.modified = g.modified.filter((f) => !pick.includes(f)); g.staged.push(...pick); return { out: '', why: `add moved ${pick.join(', ')} into the staging area. Run git status to see it.` }; }
+      case 'commit': { const m = r.join(' ').match(/-m\s+["']?([^"']+)/); if (!m) return { out: 'error: use git commit -m "message"', err: true, why: 'Give a message with -m.' }; if (!g.staged.length) return { out: 'nothing to commit (use "git add")', err: true, why: 'Stage something with git add first.' }; const id = h(); (g.log[g.branch] ||= []).unshift(`${id} ${m[1]}`); const n = g.staged.length; g.staged = []; g.ahead++; return { out: `[${g.branch} ${id}] ${m[1]}\n ${n} file${n > 1 ? 's' : ''} changed`, why: 'commit saves the staged snapshot with a message and a hash. The branch pointer moves to it.' }; }
+      case 'log': return { out: (g.log[g.branch] || []).join('\n'), why: 'log shows history, newest first. --oneline gives short hash + message.' };
+      case 'diff': return { out: g.modified.length ? `diff --git a/${g.modified[0]} b/${g.modified[0]}\n@@ -3,1 +3,1 @@\n-timeout = 30\n+timeout = 45` : '(no unstaged changes)', why: 'diff shows unstaged line changes. git diff --staged shows what will be committed.' };
+      case 'branch': return { out: g.branches.map((b) => (b === g.branch ? '* ' : '  ') + b).join('\n'), why: 'branch lists branches; * marks the current one. A branch is just a pointer to a commit.' };
+      case 'switch': case 'checkout': { const create = r[0] === '-c' || r[0] === '-b'; const name = create ? r[1] : r[0]; if (!name) return { out: 'usage: git switch [-c] NAME', err: true, why: 'Give a branch name.' }; if (create) { if (g.branches.includes(name)) return { out: `fatal: a branch named '${name}' already exists`, err: true, why: 'Pick a new name or switch to the existing one.' }; g.branches.push(name); g.log[name] = [...(g.log[g.branch] || [])]; } else if (!g.branches.includes(name)) return { out: `fatal: invalid reference: ${name}`, err: true, why: 'That branch does not exist. Use -c to create it.' }; g.branch = name; return { out: `Switched to ${create ? 'a new ' : ''}branch '${name}'`, why: create ? 'switch -c creates a branch at the current commit and moves you onto it.' : 'switch moves HEAD to another branch and updates your files to match.' }; }
+      case 'merge': { const b = r[0]; if (!b || !g.branches.includes(b)) return { out: `merge: ${b ?? ''} - not something we can merge`, err: true, why: 'Merge an existing branch name.' }; const theirs = (g.log[b] || []).filter((c) => !(g.log[g.branch] || []).includes(c)); if (!theirs.length) return { out: 'Already up to date.', why: 'Nothing new on that branch. Make a commit there first.' }; g.log[g.branch] = [...theirs, ...(g.log[g.branch] || [])]; return { out: `Updating ${h()}..${h()}\nFast-forward`, why: 'main had no new commits of its own, so Git just moved the pointer forward: a fast-forward merge.' }; }
+      case 'push': { const n = g.ahead; g.ahead = 0; return { out: n ? `To github.com:team/shop.git\n   7b3d0a1..${h()}  ${g.branch} -> ${g.branch}` : 'Everything up-to-date', why: 'push uploads your new commits to the remote. In a team you push a branch and open a pull request.' }; }
+      case 'pull': return { out: 'Already up to date.', why: 'pull = fetch + merge. Use git pull --rebase to keep history linear on your own branch.' };
+      default: return { out: `git: '${sub}' is not a git command in this playground.`, err: true, why: 'Type git help to see what is supported.' };
+    }
+  };
+
+  const terraform = (a: string[]): Res => {
+    const t = tf.current; const [sub] = a;
+    const planOut = '  # aws_vpc.main will be created\n  + resource "aws_vpc" "main" {\n      + cidr_block = "10.0.0.0/16"\n    }\n  # aws_s3_bucket.logs will be created\n  + resource "aws_s3_bucket" "logs" {\n      + bucket = "shop-logs-prod"\n    }\n\nPlan: 2 to add, 0 to change, 0 to destroy.';
+    const need = { out: 'Error: Inconsistent dependency lock file\n  Run "terraform init" to install providers.', err: true, why: 'Run terraform init first: it downloads the AWS provider.' };
+    switch (sub) {
+      case undefined: case 'help': return { out: 'terraform init | fmt | validate | plan | apply | state list | output | destroy', why: 'The core Terraform workflow from the Terraform track.' };
+      case 'init': t.init = true; return { out: 'Initializing the backend...\nInitializing provider plugins...\n- Installing hashicorp/aws v5.80.0...\n\nTerraform has been successfully initialized!', why: 'init downloads providers, writes the lock file and sets up the state backend. Run it once per checkout.' };
+      case 'fmt': return { out: 'main.tf', why: 'fmt rewrites files to the standard style and lists the ones it changed. Run fmt -check in CI.' };
+      case 'validate': return t.init ? { out: 'Success! The configuration is valid.', why: 'validate checks syntax and references without touching the cloud.' } : need;
+      case 'plan': if (!t.init) return need; return t.applied ? { out: 'No changes. Your infrastructure matches the configuration.', why: 'Code, state and the real cloud all agree, so there is nothing to do.' } : { out: planOut, why: 'plan compares code, state and reality, then shows what it would do. + create, ~ update, - destroy. Nothing has changed yet.' };
+      case 'apply': if (!t.init) return need; if (t.applied) return { out: 'No changes. Your infrastructure matches the configuration.\n\nApply complete! Resources: 0 added, 0 changed, 0 destroyed.', why: 'Already applied, so nothing to do.' }; t.applied = true; return { out: planOut + '\n\naws_vpc.main: Creating...\naws_s3_bucket.logs: Creating...\naws_s3_bucket.logs: Creation complete after 2s [id=shop-logs-prod]\naws_vpc.main: Creation complete after 3s [id=vpc-0a1b2c3d]\n\nApply complete! Resources: 2 added, 0 changed, 0 destroyed.\n\nOutputs:\nvpc_id = "vpc-0a1b2c3d"', why: 'apply runs the plan against the cloud APIs and records every new resource ID in the state file. (On a real run it asks you to type yes first.)' };
+      case 'state': return t.applied ? { out: 'aws_s3_bucket.logs\naws_vpc.main', why: 'state list shows every resource Terraform manages. state show NAME prints its details.' } : { out: '(no resources in state)', why: 'Nothing has been applied yet, so state is empty.' };
+      case 'output': return t.applied ? { out: 'vpc_id = "vpc-0a1b2c3d"', why: 'output prints values the code exposes, for people or other Terraform code.' } : { out: 'Warning: No outputs found', why: 'Outputs appear after apply.' };
+      case 'destroy': if (!t.applied) return { out: 'No changes. No objects need to be destroyed.', why: 'Nothing exists yet.' }; t.applied = false; return { out: '  - aws_s3_bucket.logs\n  - aws_vpc.main\nPlan: 0 to add, 0 to change, 2 to destroy.\n\nDestroy complete! Resources: 2 destroyed.', why: 'destroy deletes everything in state. Real Terraform asks for confirmation; never run it against production by accident.' };
+      default: return { out: `Terraform has no command named "${sub}".`, err: true, why: 'Type terraform help to see what is supported.' };
+    }
+  };
+
   const run = (raw: string) => {
     const cmd = raw.trim(); if (!cmd) return;
     setHist((h) => [...h, cmd]); setHi(-1);
     if (cmd === 'clear') { setLines((L) => ({ ...L, [mode]: [] })); setWhy('clear wipes the screen. Ctrl+L does the same in a real terminal.'); return; }
-    const parts = cmd.match(/"[^"]*"|'[^']*'|\S+/g) || [];
-    const [head, ...rest] = parts;
-    let res: Res;
-    if (head === 'docker') res = docker(rest);
-    else if (head === 'kubectl' || head === 'k') res = k8s(rest);
-    else if (head === 'help' && mode !== 'linux') res = mode === 'docker' ? docker(['help']) : k8s(['help']);
-    else res = linux(head, rest);
+    const tok = (c: string) => (c.match(/"[^"]*"|'[^']*'|\S+/g) || []).map((x) => x.replace(/^(["'])(.*)\1$/, '$2'));
+    const segs = cmd.split('|').map((x) => x.trim()).filter(Boolean);
+    let res: Res = { out: '', why: '' };
+    if (segs.length > 1) {
+      let data: string | undefined; const whys: string[] = [];
+      for (const sg of segs) { const [h2, ...r2] = tok(sg); res = linux(h2, r2, data); if (res.err) break; data = res.out; whys.push(h2); }
+      if (!res.err) res = { out: res.out, why: `A pipe (|) sends the output of each command into the next: ${whys.join(' → ')}. Small tools, chained.` };
+    } else {
+      const [head, ...rest] = tok(cmd);
+      if (head === 'docker') res = docker(rest);
+      else if (head === 'kubectl' || head === 'k') res = k8s(rest);
+      else if (head === 'git') res = git(rest);
+      else if (head === 'terraform' || head === 'tf') res = terraform(rest);
+      else if (head === 'help' && mode !== 'linux') res = ({ docker: () => docker(['help']), k8s: () => k8s(['help']), git: () => git(['help']), tf: () => terraform(['help']) } as Record<string, () => Res>)[mode]();
+      else res = linux(head, rest);
+    }
     setLines((L) => ({ ...L, [mode]: [...L[mode], { t: 'in', s: cmd }, ...(res.out ? [{ t: res.err ? 'err' : 'out', s: res.out } as Line] : [])] }));
     setWhy(res.why);
   };
@@ -242,7 +321,7 @@ export default function Playground() {
             <div className="tries">
               {m.tries.map(([c, d]) => <button key={c} onClick={() => fill(c)}><code>{c}</code><small>{d}</small></button>)}
             </div>
-            <button className="btn" style={{ marginTop: 12, width: '100%' }} onClick={() => { fs.current = initFS(); cwd.current = '/home/ops'; ctrs.current = []; pods.current = [0, 1, 2].map(() => ({ name: pname(), ready: true })); setLines({ linux: [], docker: [], k8s: [] }); setWhy('Everything was reset to the starting state.'); }}>Reset playground</button>
+            <button className="btn" style={{ marginTop: 12, width: '100%' }} onClick={() => { fs.current = initFS(); cwd.current = '/home/ops'; ctrs.current = []; pods.current = [0, 1, 2].map(() => ({ name: pname(), ready: true })); repo.current = { branch: 'main', branches: ['main'], staged: [], modified: ['app.py', 'README.md'], log: { main: ['7b3d0a1 Add cart', 'c1e2f90 Initial commit'] }, ahead: 0 }; tf.current = { init: false, applied: false }; setLines({ linux: [], docker: [], k8s: [], git: [], tf: [] }); setWhy('Everything was reset to the starting state.'); }}>Reset playground</button>
           </aside>
         </div>
       </div>
