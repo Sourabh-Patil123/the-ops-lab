@@ -1,4 +1,8 @@
 import type { Track, Lesson } from './types';
+import { tfInterview } from './lessons/tf-interview';
+import { tfModules } from './lessons/tf-modules';
+import { tfState } from './lessons/tf-state';
+import { tfPlan } from './lessons/tf-plan';
 import { awsInterview } from './lessons/aws-interview';
 import { awsCost } from './lessons/aws-cost';
 import { eksEcs } from './lessons/eks-ecs';
@@ -90,10 +94,10 @@ export const TRACKS: Track[] = [
     awsInterview,
   ] },
   { id: 'terraform', name: 'Terraform', blurb: 'Infrastructure written as code.', color: '#0f8a63', tint: ['#e6f7f0', '#08261c'], lessons: [
-    soon('tf-plan', 'How Terraform Plan and Apply Work', 9),
-    soon('tf-state', 'State, Locking and Drift', 10, 'Intermediate'),
-    soon('tf-modules', 'Writing Reusable Modules', 10, 'Intermediate'),
-    soon('tf-interview', 'Terraform Interview Questions', 10, 'Interview prep'),
+    tfPlan,
+    tfState,
+    tfModules,
+    tfInterview,
   ] },
   { id: 'observability', name: 'Prometheus & Grafana', blurb: 'See what your systems are doing.', color: '#d6336c', tint: ['#fdeaf1', '#2e0d1a'], lessons: [
     soon('prometheus', 'How Prometheus Scrapes Metrics', 9),

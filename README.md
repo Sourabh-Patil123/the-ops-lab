@@ -28,7 +28,7 @@ npm run build      # static site in ./out
 | 5 | Kubernetes | All 6 lessons (complete) |
 | 6 | CI/CD | All 5 lessons (complete) |
 | 7 | AWS Cloud Basics | All 5 lessons (complete) |
-| 8 | Terraform | — |
+| 8 | Terraform | All 4 lessons (complete) |
 | 9 | Prometheus & Grafana | — |
 
 Each track runs Beginner → Intermediate → Interview prep. The full lesson list is in `content/curriculum.ts`.
