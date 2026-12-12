@@ -18,6 +18,30 @@ const BANK: Record<string, Q[]> = {
     { q: 'What is the safest way to log in to servers?', opts: ['Root with a password', 'A shared password in a wiki', 'SSH keys, with password login disabled', 'Telnet'], a: 2, why: 'Keys cannot be guessed; disabling passwords stops brute-force bots.' },
     { q: 'An app should run as which user?', opts: ['root, so nothing fails', 'Your own login user', 'Its own limited service user', 'nobody, always'], a: 2, why: 'Least privilege: a hacked app should only reach its own files.' },
   ],
+  docker: [
+    { q: 'What is the main difference between a container and a virtual machine?', opts: ['Containers have their own kernel', 'Containers share the host kernel', 'VMs start faster', 'There is no difference'], a: 1, why: 'A container is an isolated process on the host kernel; a VM runs a whole guest OS.' },
+    { q: 'Which Linux features isolate and limit a container?', opts: ['cron and systemd', 'namespaces and cgroups', 'iptables and sudo', 'swap and tmpfs'], a: 1, why: 'Namespaces control what it can see; cgroups control how much it can use.' },
+    { q: 'Why copy requirements.txt before the rest of the code in a Dockerfile?', opts: ['It is required syntax', 'So the dependency layer stays cached when code changes', 'To make the image smaller', 'To run tests'], a: 1, why: 'Layers after a change are rebuilt; put what changes least first.' },
+    { q: 'docker run -p 8080:80 nginx means:', opts: ['Container 8080 → host 80', 'Host 8080 → container 80', 'Both ports are 8080', 'Only port 80 is used'], a: 1, why: 'The format is HOST:CONTAINER.' },
+    { q: 'Where should a database container keep its data?', opts: ['Inside the container layer', 'In a named volume', 'In /tmp', 'In the image'], a: 1, why: 'Named volumes outlive containers; the container layer is deleted with it.' },
+    { q: 'In Compose, how does the web service reach the database?', opts: ['By its IP address', 'By the service name, e.g. db:5432', 'Only through localhost', 'Through the host network'], a: 1, why: 'Compose networks have built-in DNS by service name.' },
+    { q: 'What does a multi-stage build achieve?', opts: ['Faster networking', 'A final image without compilers and source', 'Running two apps at once', 'Automatic scaling'], a: 1, why: 'Build in one stage, copy only the result into a tiny final stage.' },
+    { q: 'Why add a USER line to a Dockerfile?', opts: ['To speed up builds', 'So the app does not run as root', 'To set the hostname', 'It is required by Docker Hub'], a: 1, why: 'Running as a non-root user limits the damage if the app is hacked.' },
+    { q: 'A container exits immediately. What do you check first?', opts: ['docker logs', 'docker network ls', 'docker images', 'docker volume ls'], a: 0, why: 'docker ps -a for the exit code and docker logs for what it printed.' },
+    { q: 'Why does docker stop sometimes take 10 seconds?', opts: ['The image is large', 'The app never receives SIGTERM, so it is killed after the timeout', 'The network is slow', 'Volumes are being saved'], a: 1, why: 'Shell-form CMD makes sh PID 1, which does not forward signals. Use exec form or --init.' },
+  ],
+  kubernetes: [
+    { q: 'Which component stores the cluster\'s desired state?', opts: ['kubelet', 'etcd', 'kube-proxy', 'the scheduler'], a: 1, why: 'The API server saves every object in etcd.' },
+    { q: 'What keeps exactly N copies of a pod running?', opts: ['A Service', 'A ReplicaSet (managed by a Deployment)', 'A ConfigMap', 'An Ingress'], a: 1, why: 'You edit the Deployment; it manages ReplicaSets, which keep the pod count.' },
+    { q: 'A pod is Pending. What is the most common reason?', opts: ['The image is wrong', 'No node has enough requested CPU or memory', 'The app crashed', 'The Service is missing'], a: 1, why: 'Pending means not scheduled; read FailedScheduling in describe.' },
+    { q: 'CrashLoopBackOff means:', opts: ['The image cannot be pulled', 'The container starts and keeps exiting', 'The node is down', 'The pod is waiting for a volume'], a: 1, why: 'The app itself is failing; check kubectl logs --previous.' },
+    { q: 'What does a readiness probe control?', opts: ['Whether the pod is restarted', 'Whether the pod receives traffic', 'How much CPU it gets', 'Which node it runs on'], a: 1, why: 'Readiness gates traffic; liveness triggers restarts.' },
+    { q: 'A Service has no endpoints. The likely cause?', opts: ['Too many replicas', 'Its selector does not match the pod labels', 'The cluster is full', 'TLS is missing'], a: 1, why: 'Endpoints come from pods whose labels match the selector and are ready.' },
+    { q: 'Going over a memory limit causes:', opts: ['Throttling', 'OOMKilled (exit 137)', 'A warning only', 'The pod moves node'], a: 1, why: 'CPU over limit is throttled; memory over limit is killed.' },
+    { q: 'Is a Secret encrypted by default?', opts: ['Yes, always', 'No, values are only base64-encoded', 'Only in production', 'Only on AWS'], a: 1, why: 'base64 is encoding, not encryption. Enable encryption at rest and RBAC.' },
+    { q: 'How do you return to the previous version after a bad release?', opts: ['kubectl delete deploy', 'kubectl rollout undo deploy/web', 'kubectl scale --replicas=0', 'Reboot the nodes'], a: 1, why: 'rollout undo scales the previous ReplicaSet back up with a rolling update.' },
+    { q: 'Which workload runs one pod on every node?', opts: ['Deployment', 'StatefulSet', 'DaemonSet', 'Job'], a: 2, why: 'DaemonSets suit log collectors and monitoring agents.' },
+  ],
 };
 const PASS = 0.7;
 

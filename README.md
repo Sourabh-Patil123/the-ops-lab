@@ -38,8 +38,8 @@ Each track runs Beginner → Intermediate → Interview prep. The full lesson li
 - **Phase 1 (done):** Next.js project, lesson player, full curriculum outline.
 - **Phase 2–3 (done):** all 44 lessons across 9 tracks, including an interview-prep lesson per track.
 - **Done:** day/night themes, Playground (pretend terminal for Linux with pipes, Docker and Compose, kubectl, Git and Terraform at /playground).
-- **Done:** Certification for Linux (10-question exam, 70% to pass, printable certificate saved in the browser). Add more tracks in components/Certification.tsx (BANK).
-- **Next:** exams for the other 8 tracks, Labs (guided tasks), sign-up so certificates are saved to accounts.
+- **Done:** Certification for Linux, Docker and Kubernetes (10-question exams, 70% to pass, printable certificate saved in the browser). Add more tracks in components/Certification.tsx (BANK).
+- **Next:** exams for the other 6 tracks, Labs (guided tasks), sign-up so certificates are saved to accounts.
 - **Phase 4:** playground, hands-on labs, certification, team/student dashboards.
 
 ## Lesson workflow
