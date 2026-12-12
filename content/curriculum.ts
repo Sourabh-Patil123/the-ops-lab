@@ -1,4 +1,8 @@
 import type { Track, Lesson } from './types';
+import { cicdInterview } from './lessons/cicd-interview';
+import { gitops } from './lessons/gitops';
+import { deployStrategies } from './lessons/deploy-strategies';
+import { githubActions } from './lessons/github-actions';
 import { howLinuxWorks } from './lessons/how-linux-works';
 import { howContainersWork } from './lessons/how-containers-work';
 import { howK8sWorks } from './lessons/how-k8s-works';
@@ -69,10 +73,10 @@ export const TRACKS: Track[] = [
   ] },
   { id: 'cicd', name: 'CI/CD', blurb: 'From git push to production, automatically.', color: '#7c2d92', tint: ['#f7ecfa', '#22102a'], lessons: [
     pipeline,
-    soon('github-actions', 'GitHub Actions in Practice', 10),
-    soon('deploy-strategies', 'Blue-Green and Canary Deploys', 9, 'Intermediate'),
-    soon('gitops', 'GitOps with Argo CD', 10, 'Intermediate'),
-    soon('cicd-interview', 'CI/CD Interview Questions', 10, 'Interview prep'),
+    githubActions,
+    deployStrategies,
+    gitops,
+    cicdInterview,
   ] },
   { id: 'aws', name: 'AWS Cloud Basics', blurb: 'The cloud most teams run on.', color: '#c77700', tint: ['#fff5e0', '#2a1c04'], lessons: [
     regionsVpc,

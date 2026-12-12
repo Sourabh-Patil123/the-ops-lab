@@ -26,7 +26,7 @@ npm run build      # static site in ./out
 | 3 | Git | All 4 lessons (complete) |
 | 4 | Docker | All 5 lessons (complete) |
 | 5 | Kubernetes | All 6 lessons (complete) |
-| 6 | CI/CD | How a CI/CD Pipeline Works |
+| 6 | CI/CD | All 5 lessons (complete) |
 | 7 | AWS Cloud Basics | Regions, AZs and VPCs |
 | 8 | Terraform | — |
 | 9 | Prometheus & Grafana | — |
