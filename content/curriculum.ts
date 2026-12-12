@@ -17,6 +17,10 @@ import { netInterview } from './lessons/net-interview';
 import { branching } from './lessons/branching';
 import { pullRequests } from './lessons/pull-requests';
 import { gitInterview } from './lessons/git-interview';
+import { compose } from './lessons/compose';
+import { dockerNet } from './lessons/docker-net';
+import { imageSecurity } from './lessons/image-security';
+import { dockerInterview } from './lessons/docker-interview';
 
 const soon = (id: string, t: string, min: number, lvl: Lesson['lvl'] = 'Beginner'): Lesson => ({ id, t, min, lvl });
 
@@ -45,10 +49,10 @@ export const TRACKS: Track[] = [
   ] },
   { id: 'docker', name: 'Docker', blurb: 'Package an app once, run it anywhere.', color: '#0b6fd1', tint: ['#e7f2ff', '#0b1d33'], lessons: [
     howContainersWork,
-    soon('compose', 'Multi-container Apps with Compose', 10),
-    soon('docker-net', 'Container Networking and Volumes', 9, 'Intermediate'),
-    soon('image-security', 'Smaller, Safer Images', 9, 'Intermediate'),
-    soon('docker-interview', 'Docker Interview Questions', 10, 'Interview prep'),
+    compose,
+    dockerNet,
+    imageSecurity,
+    dockerInterview,
   ] },
   { id: 'kubernetes', name: 'Kubernetes', blurb: 'Run containers at scale.', color: '#4f46e5', tint: ['#eef0ff', '#16163a'], lessons: [
     howK8sWorks,
