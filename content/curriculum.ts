@@ -1,4 +1,9 @@
 import type { Track, Lesson } from './types';
+import { obsInterview } from './lessons/obs-interview';
+import { logsTraces } from './lessons/logs-traces';
+import { alerting } from './lessons/alerting';
+import { grafana } from './lessons/grafana';
+import { prometheus } from './lessons/prometheus';
 import { tfInterview } from './lessons/tf-interview';
 import { tfModules } from './lessons/tf-modules';
 import { tfState } from './lessons/tf-state';
@@ -100,11 +105,11 @@ export const TRACKS: Track[] = [
     tfInterview,
   ] },
   { id: 'observability', name: 'Prometheus & Grafana', blurb: 'See what your systems are doing.', color: '#d6336c', tint: ['#fdeaf1', '#2e0d1a'], lessons: [
-    soon('prometheus', 'How Prometheus Scrapes Metrics', 9),
-    soon('grafana', 'Building a Grafana Dashboard', 10),
-    soon('alerting', 'Alerts that Matter', 8, 'Intermediate'),
-    soon('logs-traces', 'Logs and Traces with Loki and Tempo', 10, 'Intermediate'),
-    soon('obs-interview', 'Observability Interview Questions', 10, 'Interview prep'),
+    prometheus,
+    grafana,
+    alerting,
+    logsTraces,
+    obsInterview,
   ] },
 ];
 

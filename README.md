@@ -29,15 +29,15 @@ npm run build      # static site in ./out
 | 6 | CI/CD | All 5 lessons (complete) |
 | 7 | AWS Cloud Basics | All 5 lessons (complete) |
 | 8 | Terraform | All 4 lessons (complete) |
-| 9 | Prometheus & Grafana | — |
+| 9 | Prometheus & Grafana | All 5 lessons (complete) |
 
 Each track runs Beginner → Intermediate → Interview prep. The full lesson list is in `content/curriculum.ts`.
 
 ## Roadmap
 
-- **Phase 1 (done):** Next.js project, lesson player, 3 lessons, full curriculum outline.
-- **Phase 2:** one core lesson for each new track (Networking, Git, CI/CD, AWS, Terraform, Grafana).
-- **Phase 3:** fill out every track, quizzes, interview question bank.
+- **Phase 1 (done):** Next.js project, lesson player, full curriculum outline.
+- **Phase 2–3 (done):** all 44 lessons across 9 tracks, including an interview-prep lesson per track.
+- **Next:** theme refresh, quizzes.
 - **Phase 4:** playground, hands-on labs, certification, team/student dashboards.
 
 ## Lesson workflow
