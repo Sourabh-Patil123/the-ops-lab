@@ -1,4 +1,8 @@
 import type { Track, Lesson } from './types';
+import { awsInterview } from './lessons/aws-interview';
+import { awsCost } from './lessons/aws-cost';
+import { eksEcs } from './lessons/eks-ecs';
+import { ec2S3Iam } from './lessons/ec2-s3-iam';
 import { cicdInterview } from './lessons/cicd-interview';
 import { gitops } from './lessons/gitops';
 import { deployStrategies } from './lessons/deploy-strategies';
@@ -80,10 +84,10 @@ export const TRACKS: Track[] = [
   ] },
   { id: 'aws', name: 'AWS Cloud Basics', blurb: 'The cloud most teams run on.', color: '#c77700', tint: ['#fff5e0', '#2a1c04'], lessons: [
     regionsVpc,
-    soon('ec2-s3-iam', 'EC2, S3 and IAM', 11),
-    soon('eks-ecs', 'Containers on AWS: ECS and EKS', 10, 'Intermediate'),
-    soon('aws-cost', 'Cloud Cost Basics', 8),
-    soon('aws-interview', 'AWS Interview Questions', 10, 'Interview prep'),
+    ec2S3Iam,
+    eksEcs,
+    awsCost,
+    awsInterview,
   ] },
   { id: 'terraform', name: 'Terraform', blurb: 'Infrastructure written as code.', color: '#0f8a63', tint: ['#e6f7f0', '#08261c'], lessons: [
     soon('tf-plan', 'How Terraform Plan and Apply Work', 9),
