@@ -10,6 +10,10 @@ import { systemdLesson } from './lessons/systemd';
 import { usersPermissions } from './lessons/users-permissions';
 import { bash } from './lessons/bash';
 import { linuxInterview } from './lessons/linux-interview';
+import { ipCidr } from './lessons/ip-cidr';
+import { loadBalancers } from './lessons/load-balancers';
+import { tls } from './lessons/tls';
+import { netInterview } from './lessons/net-interview';
 
 const soon = (id: string, t: string, min: number, lvl: Lesson['lvl'] = 'Beginner'): Lesson => ({ id, t, min, lvl });
 
@@ -25,10 +29,10 @@ export const TRACKS: Track[] = [
   ] },
   { id: 'networking', name: 'Networking', blurb: 'How a request finds your server.', color: '#0e7490', tint: ['#e3f6fa', '#082128'], lessons: [
     requestJourney,
-    soon('ip-cidr', 'IP Addresses, Subnets and CIDR', 9),
-    soon('load-balancers', 'Load Balancers and Reverse Proxies', 9, 'Intermediate'),
-    soon('tls', 'How HTTPS and TLS Work', 9, 'Intermediate'),
-    soon('net-interview', 'Networking Interview Questions', 10, 'Interview prep'),
+    ipCidr,
+    loadBalancers,
+    tls,
+    netInterview,
   ] },
   { id: 'git', name: 'Git', blurb: 'Version control for code and config.', color: '#b4232a', tint: ['#fdecec', '#2a0c0e'], lessons: [
     gitInternals,

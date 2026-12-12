@@ -22,7 +22,7 @@ npm run build      # static site in ./out
 | # | Track | Ready now |
 |---|-------|-----------|
 | 1 | Linux | All 5 lessons (complete) |
-| 2 | Networking | How a Request Reaches a Server |
+| 2 | Networking | All 5 lessons (complete) |
 | 3 | Git | How Git Stores Your Work |
 | 4 | Docker | How a Container Works |
 | 5 | Kubernetes | How Kubernetes Works |
