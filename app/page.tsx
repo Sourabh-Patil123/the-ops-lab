@@ -12,7 +12,7 @@ export default function Home() {
           <div>
             <h1>See how the DevOps stack really works.</h1>
             <p>Animated, narrated lessons that take you from Linux to Kubernetes, CI/CD, AWS, Terraform and Grafana, one scene at a time. For beginners, working engineers and interview prep.</p>
-            <Link className="btn" href={`/learn/${first.track.id}/${first.lesson.id}/`}>Start with {first.lesson.t} →</Link>
+            <Link className="btn" href={`/learn/${first.track.id}/${first.lesson.id}/`}>Start with {first.lesson.t} →</Link>{' '}<Link className="btn" href="/playground/" style={{ background: 'var(--card)', color: 'var(--ink)', border: '1px solid var(--line)', marginLeft: 8 }}>Open the Playground</Link>
             <p style={{ fontSize: 14, marginTop: 16 }}>{TRACKS.length} tracks · {ALL_LESSONS} lessons · {READY.length * 6} animated scenes · day and night themes</p>
           </div>
           <div className="route" aria-label="Learning route">
