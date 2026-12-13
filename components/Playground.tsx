@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import Header from './Header';
+import type { Lab } from '@/content/labs';
 
 type Mode = 'linux' | 'docker' | 'k8s' | 'git' | 'tf';
 type Line = { t: 'in' | 'out' | 'err' | 'note'; s: string };
@@ -42,8 +43,11 @@ const MODES: { id: Mode; label: string; prompt: string; hint: string; tries: [st
     ['terraform state list', 'what Terraform manages'], ['terraform output', 'show outputs'], ['terraform plan', 'plan again: no changes'], ['terraform destroy', 'remove everything'] ] },
 ];
 
-export default function Playground() {
-  const [mode, setMode] = useState<Mode>('linux');
+export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => void } = {}) {
+  const [mode, setMode] = useState<Mode>(lab?.mode ?? 'linux');
+  const [step, setStep] = useState(0);
+  const [showHint, setShowHint] = useState(false);
+  const labDone = !!lab && step >= lab.steps.length;
   const [lines, setLines] = useState<Record<Mode, Line[]>>({ linux: [], docker: [], k8s: [], git: [], tf: [] });
   const [why, setWhy] = useState('Type a command, or click one on the right. Try "help".');
   const [input, setInput] = useState('');
@@ -273,6 +277,10 @@ export default function Playground() {
     }
     setLines((L) => ({ ...L, [mode]: [...L[mode], { t: 'in', s: cmd }, ...(res.out ? [{ t: res.err ? 'err' : 'out', s: res.out } as Line] : [])] }));
     setWhy(res.why);
+    if (lab && !res.err && step < lab.steps.length && lab.steps[step].match.test(cmd)) {
+      const n = step + 1; setStep(n); setShowHint(false);
+      if (n >= lab.steps.length) { try { const d = JSON.parse(localStorage.getItem('opslab-labs') || '{}'); d[lab.id] = 1; localStorage.setItem('opslab-labs', JSON.stringify(d)); } catch {} }
+    }
   };
 
   const m = MODES.find((x) => x.id === mode)!;
@@ -284,16 +292,17 @@ export default function Playground() {
 
   return (
     <>
-      <Header active="playground" />
+      <Header active={lab ? 'labs' : 'playground'} />
       <div className="pg">
         <div className="pg-head">
           <div>
-            <h1>Playground</h1>
-            <p>Practise real commands in a safe, pretend terminal. Nothing you type touches a real machine.</p>
+            {lab && <button className="btn" style={{ marginBottom: 10 }} onClick={onExit}>← All labs</button>}
+            <h1>{lab ? lab.title : 'Playground'}</h1>
+            <p>{lab ? lab.story : 'Practise real commands in a safe, pretend terminal. Nothing you type touches a real machine.'}</p>
           </div>
-          <div className="tabs pg-tabs" role="tablist">
+          {!lab && <div className="tabs pg-tabs" role="tablist">
             {MODES.map((x) => <button key={x.id} role="tab" aria-selected={mode === x.id} className={mode === x.id ? 'on' : ''} onClick={() => setMode(x.id)}>{x.label}</button>)}
-          </div>
+          </div>}
         </div>
         <div className="pg-grid">
           <section className="term" onClick={() => inRef.current?.focus()}>
@@ -316,12 +325,24 @@ export default function Playground() {
             </div>
           </section>
           <aside className="panel pg-side">
+            {lab && (
+              <div className="lab-steps">
+                <div className="prog"><i style={{ width: `${(Math.min(step, lab.steps.length) / lab.steps.length) * 100}%` }} /></div>
+                {lab.steps.map((st, k) => (
+                  <div key={k} className={`lstep ${k < step ? 'done' : k === step ? 'now' : ''}`}>
+                    <i>{k < step ? '✓' : k + 1}</i>
+                    <div><b>{st.task}</b>{k === step && (showHint ? <code>{st.hint}</code> : <button className="hintbtn" onClick={() => setShowHint(true)}>Show hint</button>)}</div>
+                  </div>
+                ))}
+                {labDone && <div className="key" style={{ borderLeftColor: '#12a150' }}><b className="t" style={{ color: '#12a150' }}>LAB COMPLETE</b>Nice work. Every step passed. Pick another lab or keep experimenting here.</div>}
+              </div>
+            )}
             <div className="key"><b className="t">WHAT JUST HAPPENED</b>{why}</div>
-            <b className="sg" style={{ fontSize: 13, color: 'var(--mute)' }}>Try these</b>
+            {!lab && <><b className="sg" style={{ fontSize: 13, color: 'var(--mute)' }}>Try these</b>
             <div className="tries">
               {m.tries.map(([c, d]) => <button key={c} onClick={() => fill(c)}><code>{c}</code><small>{d}</small></button>)}
-            </div>
-            <button className="btn" style={{ marginTop: 12, width: '100%' }} onClick={() => { fs.current = initFS(); cwd.current = '/home/ops'; ctrs.current = []; pods.current = [0, 1, 2].map(() => ({ name: pname(), ready: true })); repo.current = { branch: 'main', branches: ['main'], staged: [], modified: ['app.py', 'README.md'], log: { main: ['7b3d0a1 Add cart', 'c1e2f90 Initial commit'] }, ahead: 0 }; tf.current = { init: false, applied: false }; setLines({ linux: [], docker: [], k8s: [], git: [], tf: [] }); setWhy('Everything was reset to the starting state.'); }}>Reset playground</button>
+            </div></>}
+            <button className="btn" style={{ marginTop: 12, width: '100%' }} onClick={() => { fs.current = initFS(); cwd.current = '/home/ops'; ctrs.current = []; pods.current = [0, 1, 2].map(() => ({ name: pname(), ready: true })); repo.current = { branch: 'main', branches: ['main'], staged: [], modified: ['app.py', 'README.md'], log: { main: ['7b3d0a1 Add cart', 'c1e2f90 Initial commit'] }, ahead: 0 }; tf.current = { init: false, applied: false }; setLines({ linux: [], docker: [], k8s: [], git: [], tf: [] }); setStep(0); setShowHint(false); setWhy('Everything was reset to the starting state.'); }}>{lab ? 'Restart lab' : 'Reset playground'}</button>
           </aside>
         </div>
       </div>

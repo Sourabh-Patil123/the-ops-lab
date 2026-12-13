@@ -178,3 +178,13 @@ nav button:disabled{opacity:.4;cursor:default}
 .c-for{font-size:clamp(13px,1.6vw,17px);max-width:30em}
 .c-foot{display:flex;justify-content:space-between;width:100%;margin-top:auto;font-size:12px;color:#6e655d;gap:10px;flex-wrap:wrap}
 @media print{header,.crumbs,.quiz h2,.quiz .big,.quiz>div:last-child,.quiz>p{display:none!important}body,.pg,.quiz{background:#fff!important;padding:0!important;border:0!important;box-shadow:none!important}.certificate{margin:0 auto}}
+/* labs */
+.lab-steps{margin-bottom:12px}
+.lab-steps .prog{margin:0 0 12px}
+.lstep{display:flex;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;opacity:.6}
+.lstep.now,.lstep.done{opacity:1}
+.lstep i{flex:none;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:700;background:var(--zone);color:var(--mute)}
+.lstep.now i{background:var(--brand);color:#fff}.lstep.done i{background:#12a150;color:#fff}
+.lstep b{display:block;font-weight:600}.lstep.done b{text-decoration:line-through;text-decoration-color:var(--mute);font-weight:500}
+.lstep code{display:inline-block;margin-top:4px;font-size:12.5px;background:var(--zone);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
+.hintbtn{margin-top:4px;border:0;background:none;color:var(--brand);font-weight:600;padding:0;font-size:13px}

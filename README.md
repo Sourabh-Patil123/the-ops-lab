@@ -39,7 +39,8 @@ Each track runs Beginner → Intermediate → Interview prep. The full lesson li
 - **Phase 2–3 (done):** all 44 lessons across 9 tracks, including an interview-prep lesson per track.
 - **Done:** day/night themes, Playground (pretend terminal for Linux with pipes, Docker and Compose, kubectl, Git and Terraform at /playground).
 - **Done:** Certification for all 9 tracks (10-question exams, 70% to pass, printable certificate saved in the browser). Add more tracks in components/Certification.tsx (BANK).
-- **Next:** Labs (guided tasks), sign-up so certificates are saved to accounts.
+- **Done:** Labs: 6 guided missions in the pretend terminal (content/labs.ts) with self-checking steps and hints.
+- **Next:** more labs, sign-up so certificates are saved to accounts.
 - **Phase 4:** playground, hands-on labs, certification, team/student dashboards.
 
 ## Lesson workflow
