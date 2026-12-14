@@ -41,7 +41,8 @@ Each track runs Beginner → Intermediate → Interview prep. The full lesson li
 - **Done:** Certification for all 9 tracks (10-question exams, 70% to pass, printable certificate saved in the browser). Add more tracks in components/Certification.tsx (BANK).
 - **Done:** Labs: 6 guided missions in the pretend terminal (content/labs.ts) with self-checking steps and hints.
 - **Done:** Interview Prep (/interview): 225 questions, 25 for every topic (14 theory, 6 practical, 5 troubleshooting). Practicals for Linux, Git, Docker, Kubernetes and Terraform are auto-checked in the terminal. Questions live in content/interview.ts.
-- **Next:** flashcards, mock interviews and scenario mode for Interview Prep; more labs; sign-up
+- **Done:** Flashcards (decks, flip, missed cards come back, keyboard 1/2/3) and Mock Interview (multi-topic, timer, read aloud, key-point self-check, follow-up, scored report).
+- **Next:** Scenarios (interactive incident stories, one per topic); more labs; sign-up
 - **Phase 4:** playground, hands-on labs, certification, team/student dashboards.
 
 ## Lesson workflow
