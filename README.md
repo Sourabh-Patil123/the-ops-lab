@@ -43,7 +43,8 @@ Each track runs Beginner → Intermediate → Interview prep. The full lesson li
 - **Done:** Interview Prep (/interview): 225 questions, 25 for every topic (14 theory, 6 practical, 5 troubleshooting). Practicals for Linux, Git, Docker, Kubernetes and Terraform are auto-checked in the terminal. Questions live in content/interview.ts.
 - **Done:** Flashcards (decks, flip, missed cards come back, keyboard 1/2/3) and Mock Interview (multi-topic, timer, read aloud, key-point self-check, follow-up, scored report).
 - **Done:** Scenarios: 9 interactive incident stories (one per topic) with real output per move, downtime score, root cause, ideal path and prevention. Stories live in content/scenarios.ts.
-- **Next:** more scenarios per topic; transcribed video knowledge; more labs; sign-up
+- **Done:** Privacy Policy (/privacy, with a button to delete saved progress), Terms of Use (/terms, Indian law) and Contact (/contact, opens the visitor's email app to admin@theopslab.com), plus a site-wide footer.
+- **Next:** more scenarios per topic; sign-up and accounts (update the Privacy Policy first)
 - **Phase 4:** playground, hands-on labs, certification, team/student dashboards.
 
 ## Lesson workflow

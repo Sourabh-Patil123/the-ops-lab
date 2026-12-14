@@ -1,5 +1,6 @@
 import './globals.css';
 import type { Metadata } from 'next';
+import Footer from '@/components/Footer';
 
 export const metadata: Metadata = {
   title: 'The Ops Lab',
@@ -16,7 +17,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* apply the saved day/night choice before paint, so the page never flashes the wrong theme */}
         <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('opslab-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}" }} />
       </head>
-      <body>{children}</body>
+      <body>{children}<Footer /></body>
     </html>
   );
 }

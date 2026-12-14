@@ -13,7 +13,7 @@ export function Logo() {
   );
 }
 
-export default function Header({ onMenu, active = 'learn' }: { onMenu?: () => void; active?: 'learn' | 'playground' | 'labs' | 'interview' | 'certification' }) {
+export default function Header({ onMenu, active = 'learn' }: { onMenu?: () => void; active?: 'learn' | 'playground' | 'labs' | 'interview' | 'certification' | 'none' }) {
   return (
     <header>
       <Link href="/" style={{ display: 'flex', gap: 14, alignItems: 'center', color: 'inherit', textDecoration: 'none' }}>
