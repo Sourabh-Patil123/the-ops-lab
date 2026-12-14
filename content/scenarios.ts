@@ -1,0 +1,234 @@
+// Interactive incident stories. Each stage has one best move; other moves show what they reveal and cost minutes.
+export type Choice = { label: string; out: string; note: string; cost: number; best?: boolean };
+export type Stage = { situation: string; choices: Choice[] };
+export type Scenario = { id: string; topic: string; title: string; level: 'Beginner' | 'Intermediate' | 'Advanced'; time: string; alert: string; stages: Stage[]; root: string; fix: string; prevent: string[]; lesson?: [string, string] };
+
+export const SCENARIOS: Scenario[] = [
+  {
+    id: 'disk-full', topic: 'linux', title: 'The server that ran out of space', level: 'Beginner', time: '03:10',
+    alert: 'PAGE: orders-api returning 500s. App log: "No space left on device".',
+    stages: [
+      { situation: 'You SSH into the server. Where do you look first?', choices: [
+        { label: 'df -h', best: true, cost: 1, out: 'Filesystem  Size  Used Avail Use% Mounted on\n/dev/xvda1   50G   50G     0 100% /\n/dev/xvdb   200G   12G  188G   6% /data', note: 'Right: the root filesystem is 100% full. Now find what filled it.' },
+        { label: 'Restart the app', cost: 6, out: 'systemctl restart orders-api\n… orders-api started, then failed: write /tmp/session: no space left on device', note: 'A restart cannot fix a full disk. Measure before you act.' },
+        { label: 'top', cost: 3, out: 'load average: 0.42  %Cpu: 3.1 us  MiB Mem: 7821 total, 5210 free', note: 'CPU and memory are fine. The error message already pointed at disk.' },
+      ] },
+      { situation: '/ is full. How do you find what is using the space?', choices: [
+        { label: 'sudo du -xh / --max-depth=1 | sort -h | tail', best: true, cost: 2, out: '1.1G  /usr\n2.3G  /home\n44G   /var\n50G   /', note: '/var holds 44G. Drill down: /var/log is the usual suspect.' },
+        { label: 'ls -la /', cost: 2, out: 'drwxr-xr-x  bin  boot  dev  etc  home  var …', note: 'ls does not show directory sizes. Use du.' },
+        { label: 'Delete /tmp/*', cost: 4, out: 'freed 180M … disk 99% again within a minute', note: 'Tiny win, wrong place. Find the real consumer.' },
+      ] },
+      { situation: 'du shows /var/log/orders/app.log is 41G. You run rm on it, but df still says 100%. Why?', choices: [
+        { label: 'sudo lsof +L1', best: true, cost: 2, out: 'COMMAND   PID  USER  FD  SIZE/OFF  NLINK NAME\norders-ap 812  app   3w  44023M    0     /var/log/orders/app.log (deleted)', note: 'The running app still holds the deleted file open, so the space is not freed until the process lets go.' },
+        { label: 'Reboot the server', cost: 10, out: 'Server rebooting… back after 8 minutes. Disk 12%.', note: 'It works but costs a full outage. There is a gentler way.' },
+        { label: 'Run rm again', cost: 2, out: 'rm: cannot remove: No such file or directory', note: 'The name is already gone; the open file handle is the problem.' },
+      ] },
+      { situation: 'The app (PID 812) still holds the 41G deleted file. How do you free the space safely?', choices: [
+        { label: 'Truncate it via the process: : > /proc/812/fd/3', best: true, cost: 1, out: 'df -h /\n/dev/xvda1  50G  9.1G  41G  19% /', note: 'Space freed with no restart. Next time truncate (: > app.log) instead of rm.' },
+        { label: 'systemctl restart orders-api', cost: 2, out: 'orders-api restarted. df: 19% used.', note: 'Also fine: restarting releases the handle, with a few seconds of blip.' },
+        { label: 'kill -9 812', cost: 5, out: 'Killed. In-flight orders lost; systemd restarted it 10s later.', note: 'Works, but a hard kill drops in-flight requests. Prefer a clean restart.' },
+      ] },
+    ],
+    root: 'Debug logging was left on after a release, and app.log had no rotation, so it grew to 41G and filled the root disk.',
+    fix: 'Freed the space by truncating the open file, then turned debug logging off.',
+    prevent: ['Add a logrotate rule (daily, rotate 7, compress, copytruncate).', 'Alert on disk usage above 80%.', 'Put logs on their own volume, not /.'],
+    lesson: ['linux', 'linux-interview'],
+  },
+  {
+    id: 'svc-timeout', topic: 'networking', title: 'The service that could not reach the database', level: 'Intermediate', time: '11:40',
+    alert: 'New payments service is up but every request fails: "dial tcp 10.0.3.25:5432: i/o timeout".',
+    stages: [
+      { situation: 'A timeout to 10.0.3.25:5432. What do you check first?', choices: [
+        { label: 'nc -zv 10.0.3.25 5432 (from the app host)', best: true, cost: 2, out: 'nc: connect to 10.0.3.25 port 5432 (tcp) timed out', note: 'Reproduced from the app host. A timeout (not "refused") usually means packets are being dropped by a firewall or route.' },
+        { label: 'dig db.internal', cost: 2, out: 'db.internal.  60  IN  A  10.0.3.25', note: 'DNS is fine: the error already shows the IP. Test the connection itself.' },
+        { label: 'Restart the database', cost: 8, out: 'Database restarted. Other services had 2 minutes of errors. Payments still times out.', note: 'Risky and unrelated: other services were reaching the database fine.' },
+      ] },
+      { situation: 'Timed out, not refused. Other services reach the database fine. What differs about the payments service?', choices: [
+        { label: 'Check the database security group inbound rules', best: true, cost: 2, out: 'sg-db inbound:\n  5432  from sg-orders\n  5432  from sg-users', note: 'There it is: the payments service security group is not allowed in.' },
+        { label: 'ping 10.0.3.25', cost: 2, out: '100% packet loss', note: 'ICMP is often blocked anyway, so this proves little. Check the firewall rules for port 5432.' },
+        { label: 'traceroute 10.0.3.25', cost: 3, out: '1 10.0.1.1  0.4ms\n2 * * *\n3 * * *', note: 'Shows traffic dies after the router, which hints at a filter. The security group is the direct check.' },
+      ] },
+      { situation: 'sg-db does not allow sg-payments. What is the right fix?', choices: [
+        { label: 'Add inbound 5432 from sg-payments to sg-db', best: true, cost: 2, out: 'nc -zv 10.0.3.25 5432\nConnection to 10.0.3.25 5432 port [tcp/postgresql] succeeded!', note: 'Least privilege: only the payments service on only the database port.' },
+        { label: 'Allow 0.0.0.0/0 on all ports', cost: 6, out: 'Works… and the security review flags the database as open to the whole network.', note: 'Never open a database broadly. Reference the client security group instead.' },
+      ] },
+    ],
+    root: 'The payments service was deployed with a new security group that was never added to the database security group, so its packets were silently dropped.',
+    fix: 'Added an inbound rule for port 5432 from sg-payments to sg-db.',
+    prevent: ['Define security group rules in Terraform alongside the service.', 'Add a connectivity check to the deploy smoke test.', 'Remember: timeout = dropped (firewall), refused = nothing listening.'],
+    lesson: ['networking', 'net-interview'],
+  },
+  {
+    id: 'force-push', topic: 'git', title: 'The release branch that lost a day of work', level: 'Intermediate', time: '16:25',
+    alert: 'Slack: "Where did my commits go?? main is missing everything since yesterday. Release is at 18:00."',
+    stages: [
+      { situation: 'Commits vanished from main. What do you check first?', choices: [
+        { label: 'git fetch && git log --oneline origin/main -5', best: true, cost: 2, out: 'a91c2e0 (origin/main) fix typo in readme\n3b77d1f release 2.3\n…', note: 'origin/main jumped back to an old history plus one new commit: classic accidental force push.' },
+        { label: 'Ask everyone to push again', cost: 6, out: 'Three people push… two get conflicts, one overwrites another fix.', note: 'Chaos. Find out what happened first.' },
+        { label: 'Revert the latest commit', cost: 4, out: 'Reverted "fix typo". Missing commits are still missing.', note: 'Revert undoes a commit; it does not bring back commits that were removed from history.' },
+      ] },
+      { situation: 'Someone force-pushed main from an old local copy. Where can you find the lost commits?', choices: [
+        { label: 'git reflog (on a machine that had the latest main)', best: true, cost: 2, out: 'e4f09ab HEAD@{2}: pull: Fast-forward\n…\ne4f09ab = the last good main with all 14 commits', note: 'The reflog records where your branches pointed. Any teammate who pulled recently has the good commit.' },
+        { label: 'Restore from yesterday\'s backup', cost: 8, out: 'Backup restore requested… ETA 2 hours.', note: 'Too slow. Git is distributed: the commits still exist on other clones.' },
+      ] },
+      { situation: 'e4f09ab is the last good main. How do you restore it safely?', choices: [
+        { label: 'git push --force-with-lease origin e4f09ab:main, then cherry-pick a91c2e0', best: true, cost: 2, out: 'main restored (14 commits back) + the readme fix re-applied. CI green.', note: 'force-with-lease refuses if someone pushed in between, so you do not clobber new work.' },
+        { label: 'git push --force origin e4f09ab:main', cost: 3, out: 'Restored, but a teammate\'s push from a minute ago is now lost too.', note: 'Plain --force can repeat the same accident. Use --force-with-lease.' },
+      ] },
+    ],
+    root: 'A developer ran git push --force from an outdated local main, which replaced the remote history.',
+    fix: 'Found the last good commit in a teammate\'s reflog and restored main with --force-with-lease.',
+    prevent: ['Protect main: block force pushes and require pull requests.', 'Use --force-with-lease, never plain --force.', 'Alias git push --force to the safe version.'],
+    lesson: ['git', 'git-interview'],
+  },
+  {
+    id: 'oom-loop', topic: 'docker', title: 'The container that kept dying', level: 'Beginner', time: '09:05',
+    alert: 'Monitoring: "report-worker restarted 23 times in the last hour".',
+    stages: [
+      { situation: 'The container keeps restarting. First move?', choices: [
+        { label: 'docker ps -a --filter name=report-worker', best: true, cost: 1, out: 'CONTAINER ID  IMAGE           STATUS\n7c1e…         report:1.8      Exited (137) 4 seconds ago', note: 'Exit code 137 = killed by SIGKILL (128 + 9). Very often that means out of memory.' },
+        { label: 'docker rm -f and run it again', cost: 4, out: 'Fresh container… exits again after 90 seconds.', note: 'Recreating hides the evidence. Look at why it exits.' },
+        { label: 'docker images', cost: 2, out: 'report  1.8  …  412MB', note: 'The image is fine. Look at the container\'s exit status.' },
+      ] },
+      { situation: 'Exit code 137. How do you confirm the cause?', choices: [
+        { label: 'docker inspect -f "{{.State.OOMKilled}}" report-worker', best: true, cost: 1, out: 'true', note: 'Confirmed: the kernel killed it for exceeding its memory limit.' },
+        { label: 'docker logs report-worker', cost: 2, out: '…loading 1,200,000 rows into memory\n(no error, output just stops)', note: 'Useful clue, but an OOM kill leaves no error in the app log. inspect says it for sure.' },
+      ] },
+      { situation: 'It is OOMKilled. What do you look at next?', choices: [
+        { label: 'docker stats report-worker', best: true, cost: 2, out: 'NAME           MEM USAGE / LIMIT    MEM %\nreport-worker  498MiB / 512MiB      97%', note: 'It climbs to the 512MiB limit loading the whole report into memory.' },
+        { label: 'Remove the memory limit', cost: 5, out: 'Worker now eats 3.4GB and the host starts swapping; the API slows down.', note: 'Removing limits moves the problem to every other container on the host.' },
+      ] },
+      { situation: 'Version 1.8 loads all 1.2M rows at once. Best fix?', choices: [
+        { label: 'Roll back to 1.7 now, fix 1.8 to stream rows in batches', best: true, cost: 2, out: 'report:1.7 running, memory steady at 180MiB. Patch 1.8.1 streams in 10k batches.', note: 'Stop the bleeding first, then fix the real cause.' },
+        { label: 'Raise the limit to 2g and move on', cost: 3, out: 'Stable today… until the data doubles next month.', note: 'Buys time but leaves the unbounded memory growth in place.' },
+      ] },
+    ],
+    root: 'Release 1.8 loaded the whole dataset into memory, exceeding the 512MiB container limit, so the kernel OOM-killed it (exit 137) and the restart policy looped.',
+    fix: 'Rolled back to 1.7, then shipped 1.8.1 which streams rows in batches.',
+    prevent: ['Alert on container restarts and memory near its limit.', 'Load-test with production-sized data.', 'Know your exit codes: 137 = SIGKILL/OOM, 143 = SIGTERM.'],
+    lesson: ['docker', 'docker-interview'],
+  },
+  {
+    id: 'checkout-502', topic: 'kubernetes', title: '2 AM: checkout returns 502s', level: 'Intermediate', time: '02:04',
+    alert: 'PAGE: checkout error rate 38%. Ingress returning 502 Bad Gateway. A deploy went out at 01:52.',
+    stages: [
+      { situation: 'Ingress says 502: the backend is not answering. What do you check first?', choices: [
+        { label: 'kubectl get pods -l app=checkout', best: true, cost: 1, out: 'NAME                        READY  STATUS             RESTARTS\ncheckout-7d9f8-2xkq9        0/1    CrashLoopBackOff   6\ncheckout-7d9f8-h4m1z        0/1    CrashLoopBackOff   6\ncheckout-5c4b1-q8wpl        1/1    Running            0', note: 'New pods (7d9f8) crash; one old pod (5c4b1) is still serving, which is why it is 38% and not 100%.' },
+        { label: 'Restart the ingress controller', cost: 7, out: 'All sites blip for 30 seconds. Checkout still 502.', note: 'The ingress is the messenger. Check the backend pods.' },
+        { label: 'kubectl get nodes', cost: 2, out: 'All 4 nodes Ready.', note: 'Nodes are fine. Look at the checkout pods.' },
+      ] },
+      { situation: 'New pods are in CrashLoopBackOff. How do you see why they crash?', choices: [
+        { label: 'kubectl logs checkout-7d9f8-2xkq9 --previous', best: true, cost: 2, out: 'config: required env PAYMENT_API_URL is not set\npanic: invalid configuration', note: '--previous shows the log of the crashed run. The app needs PAYMENT_API_URL.' },
+        { label: 'kubectl logs checkout-7d9f8-2xkq9', cost: 2, out: '(empty: container is waiting to restart)', note: 'The current container has not started yet. Use --previous for the crashed one.' },
+        { label: 'kubectl delete pod checkout-7d9f8-2xkq9', cost: 3, out: 'New pod created… CrashLoopBackOff again.', note: 'Deleting a pod just recreates the same broken pod.' },
+      ] },
+      { situation: 'The new release needs PAYMENT_API_URL, which is not in the ConfigMap yet. Users are failing now. What do you do?', choices: [
+        { label: 'kubectl rollout undo deployment/checkout', best: true, cost: 2, out: 'deployment.apps/checkout rolled back\nAll 3 pods Running (5c4b1). Error rate 0.2%.', note: 'Mitigate first: roll back to the working version, then fix the config calmly.' },
+        { label: 'kubectl edit configmap and add the value by hand', cost: 5, out: 'Value added, but pods do not pick up ConfigMap env changes until restarted… 6 more minutes of errors.', note: 'A rushed hand edit at 2 AM is risky and not in git. Roll back first.' },
+      ] },
+      { situation: 'Service is healthy again. How do you ship the release properly?', choices: [
+        { label: 'Add PAYMENT_API_URL to the ConfigMap in git, then redeploy', best: true, cost: 2, out: 'PR merged → ConfigMap updated → rollout 3/3 Ready. Error rate normal.', note: 'Config and code ship together through the pipeline.' },
+        { label: 'Redeploy the same release and hope', cost: 6, out: 'CrashLoopBackOff again. Rolling back… again.', note: 'Nothing changed, so the result does not change.' },
+      ] },
+    ],
+    root: 'Release 2.4 required a new env var, PAYMENT_API_URL, but the ConfigMap change was never merged, so new pods crashed at startup.',
+    fix: 'Rolled back with kubectl rollout undo, then shipped the ConfigMap and the release together.',
+    prevent: ['Validate required config in CI before deploy.', 'Readiness probes plus maxUnavailable: 0 so broken pods never take traffic.', 'Canary deploys with automatic rollback on error rate.'],
+    lesson: ['kubernetes', 'k8s-debug'],
+  },
+  {
+    id: 'ci-red', topic: 'cicd', title: 'Main is red and nobody can merge', level: 'Beginner', time: '10:30',
+    alert: 'Every pull request fails CI since this morning with "npm ERR! code ERESOLVE". It works on everyone\'s laptop.',
+    stages: [
+      { situation: 'CI fails at install, laptops are fine. What do you look at first?', choices: [
+        { label: 'Open the failing CI log and compare with the last green run', best: true, cost: 2, out: 'Last green: installed chart-lib@4.2.1\nToday:      resolving chart-lib@5.0.0 … ERESOLVE peer react@19 required', note: 'CI resolved a new major version of chart-lib that laptops do not have.' },
+        { label: 'Re-run the job', cost: 3, out: 'Same failure.', note: 'Not flaky: it fails every time. Read the log.' },
+        { label: 'Disable the install step cache', cost: 3, out: 'Same failure, and now slower.', note: 'The cache is not the cause; dependency resolution is.' },
+      ] },
+      { situation: 'Why does CI pick 5.0.0 but laptops have 4.2.1?', choices: [
+        { label: 'Check whether package-lock.json is committed', best: true, cost: 2, out: 'git ls-files package-lock.json\n(nothing)\n.gitignore: package-lock.json', note: 'The lockfile is ignored, so CI resolves "^latest compatible" fresh every time while laptops keep their old lock.' },
+        { label: 'Upgrade everyone\'s laptops to chart-lib 5', cost: 5, out: 'Laptops now fail too. React 19 upgrade needed first.', note: 'That spreads the break instead of fixing it.' },
+      ] },
+      { situation: 'The lockfile is not in git. Best fix?', choices: [
+        { label: 'Commit package-lock.json, pin chart-lib ^4, use npm ci in CI', best: true, cost: 2, out: 'CI: npm ci → installed chart-lib@4.2.1 → tests pass. Main is green.', note: 'npm ci installs exactly what the lockfile says, so CI and laptops match.' },
+        { label: 'Add --legacy-peer-deps to CI only', cost: 4, out: 'Green… with a chart library that crashes at runtime against React 18.', note: 'Silencing the resolver hides a real incompatibility.' },
+      ] },
+    ],
+    root: 'package-lock.json was git-ignored, so CI resolved a new major release (chart-lib 5) that needs React 19, while laptops kept the old locked version.',
+    fix: 'Committed the lockfile, pinned the major version and switched CI to npm ci.',
+    prevent: ['Always commit lockfiles.', 'Use npm ci (not npm install) in CI.', 'Let Renovate/Dependabot open PRs for upgrades instead of surprise drift.'],
+    lesson: ['cicd', 'pipeline'],
+  },
+  {
+    id: 'alb-503', topic: 'aws', title: 'The website that went down after the AMI update', level: 'Intermediate', time: '14:15',
+    alert: 'Uptime check: shop.example.com returns 503 Service Unavailable. The Auto Scaling group finished an instance refresh at 14:02.',
+    stages: [
+      { situation: '503 from the load balancer. Where do you look first?', choices: [
+        { label: 'Target group → Targets tab', best: true, cost: 2, out: 'i-0a1…  unhealthy  Health checks failed with these codes: [404]\ni-0b7…  unhealthy  Health checks failed with these codes: [404]\ni-0c3…  unhealthy  Health checks failed with these codes: [404]', note: '503 = no healthy targets. The instances answer, but the health check path returns 404.' },
+        { label: 'Reboot the instances', cost: 6, out: 'Rebooted. Still unhealthy, now with 3 extra minutes of downtime.', note: 'They are running fine; the health check itself fails.' },
+        { label: 'Check the Route 53 record', cost: 2, out: 'shop.example.com  ALIAS  → shop-alb-…elb.amazonaws.com', note: 'DNS correctly points at the load balancer, which is the one returning 503.' },
+      ] },
+      { situation: 'Health checks get 404. What do you check?', choices: [
+        { label: 'Compare the health check path with what the new app serves', best: true, cost: 2, out: 'Target group health check: GET /health\ncurl localhost/health → 404\ncurl localhost/healthz → 200 {"ok":true}', note: 'The new build renamed /health to /healthz.' },
+        { label: 'Open port 80 to 0.0.0.0/0 on the instances', cost: 4, out: 'No change: the ALB already reaches the instances (it gets 404s back).', note: 'A 404 proves the network path works. The problem is the path, not the port.' },
+      ] },
+      { situation: 'The new image serves /healthz. Fastest safe fix?', choices: [
+        { label: 'Update the target group health check to /healthz', best: true, cost: 2, out: 'Targets: healthy, healthy, healthy. shop.example.com → 200.', note: 'Then also add /health back as an alias in the app so both work.' },
+        { label: 'Roll the ASG back to the old AMI', cost: 5, out: 'Instance refresh back… 9 minutes until healthy.', note: 'Valid, but slower than a one-line health check change.' },
+      ] },
+    ],
+    root: 'The new AMI shipped an app version that moved the health endpoint from /health to /healthz, so every target failed the ALB health check and the ALB had nothing healthy to send traffic to.',
+    fix: 'Pointed the target group health check at /healthz and added /health back in the app.',
+    prevent: ['Keep health check paths stable and covered by a test.', 'Instance refresh with a minimum healthy percentage of 100% and checkpoints.', 'Alarm on UnHealthyHostCount > 0.'],
+    lesson: ['networking', 'load-balancers'],
+  },
+  {
+    id: 'tf-destroy', topic: 'terraform', title: 'The plan that wanted to delete production', level: 'Advanced', time: '15:50',
+    alert: 'PR review: "Refactor: move database into modules/db". The CI plan output says: Plan: 1 to add, 0 to change, 1 to destroy.',
+    stages: [
+      { situation: 'A pure refactor should change nothing, but the plan destroys something. What do you do first?', choices: [
+        { label: 'Read which resource is destroyed and why', best: true, cost: 2, out: '# aws_db_instance.main will be destroyed\n  (because aws_db_instance.main is not in configuration)\n# module.db.aws_db_instance.this will be created', note: 'Terraform sees a new address, not a move. It would delete the production database and create an empty one.' },
+        { label: 'Approve: it is just a refactor', cost: 20, out: 'Production database deleted. Restoring from snapshot… 47 minutes of downtime.', note: 'Always read destroys in a plan. This is the incident everyone fears.' },
+      ] },
+      { situation: 'The database moved from aws_db_instance.main to module.db.aws_db_instance.this. How do you tell Terraform?', choices: [
+        { label: 'Add a moved block', best: true, cost: 2, out: 'moved {\n  from = aws_db_instance.main\n  to   = module.db.aws_db_instance.this\n}\n\nPlan: 0 to add, 0 to change, 0 to destroy.', note: 'moved tells Terraform it is the same object at a new address. Reviewed in the PR, no manual state surgery.' },
+        { label: 'terraform state rm then import', cost: 5, out: 'Works, but done by hand outside the PR, and a typo here can orphan the database.', note: 'Possible, but moved blocks are safer and reviewable.' },
+      ] },
+      { situation: 'Plan is now clean. How do you make sure this can never delete the database by accident?', choices: [
+        { label: 'Add lifecycle { prevent_destroy = true } and deletion_protection', best: true, cost: 2, out: 'Any plan that would destroy module.db now errors out before apply.', note: 'Two safety nets: one in Terraform, one in AWS itself.' },
+        { label: 'Tell the team to be careful', cost: 3, out: 'Noted… until next time.', note: 'Hope is not a control. Encode the guardrail.' },
+      ] },
+    ],
+    root: 'Moving a resource into a module changes its address. Without a moved block Terraform plans to destroy the old address and create a new resource, which for a database means data loss.',
+    fix: 'Added a moved block (plan: 0 changes) and prevent_destroy plus deletion protection.',
+    prevent: ['Fail CI if a plan destroys protected resources.', 'prevent_destroy on stateful resources.', 'Use moved blocks for every rename or module refactor.'],
+    lesson: ['terraform', 'tf-state'],
+  },
+  {
+    id: 'slow-search', topic: 'observability', title: 'Fast on average, slow for real users', level: 'Advanced', time: '19:20',
+    alert: 'SLO burn-rate alert: shop-api latency SLO (95% of requests < 300ms) burning 14x. Average latency looks normal at 120ms.',
+    stages: [
+      { situation: 'Averages look fine but the SLO burns. What do you open first?', choices: [
+        { label: 'p99 latency broken down by route', best: true, cost: 2, out: 'route            p50     p99\n/products        80ms    190ms\n/cart            60ms    150ms\n/search          110ms   4.8s   ← since 18:40', note: 'Averages hid it: /search has a terrible tail since 18:40.' },
+        { label: 'CPU dashboard for all pods', cost: 3, out: 'CPU 35% across pods, flat.', note: 'Resource use is normal. Look at the symptom by route.' },
+        { label: 'Scale the API to 20 pods', cost: 5, out: '20 pods… /search p99 still 4.8s.', note: 'Scaling does not help when each request waits on something slow.' },
+      ] },
+      { situation: '/search p99 jumped at 18:40. How do you see where the time goes?', choices: [
+        { label: 'Open a slow trace (exemplar) for /search', best: true, cost: 2, out: 'GET /search  4.71s\n├─ auth            6ms\n├─ cache.get       2ms (miss)\n└─ db.query products_search  4.66s', note: 'Almost all the time is one database query.' },
+        { label: 'grep the logs for "error"', cost: 3, out: '0 errors on /search.', note: 'Slow is not an error, so error logs stay quiet. Traces show time.' },
+      ] },
+      { situation: 'The products_search query takes 4.6s since 18:40. What happened at 18:40?', choices: [
+        { label: 'Check deploy and migration history around 18:40', best: true, cost: 2, out: '18:38  migration 0142: rebuild products table (dropped and recreated indexes)\nEXPLAIN: Seq Scan on products (rows=2.1M)', note: 'The migration recreated the table but forgot the index on name, so every search scans 2.1M rows.' },
+        { label: 'Restart the database', cost: 6, out: 'Restarted. Queries still 4.6s, plus 1 minute of full outage.', note: 'The query plan is the problem, not the server state.' },
+      ] },
+      { situation: 'The name index is missing. Fix?', choices: [
+        { label: 'CREATE INDEX CONCURRENTLY on products(name)', best: true, cost: 3, out: 'Index built in 2m10s without locking writes.\n/search p99: 210ms. Burn rate back under 1.', note: 'CONCURRENTLY avoids locking the table while the index builds.' },
+        { label: 'CREATE INDEX (plain)', cost: 6, out: 'Table locked for writes for 2 minutes: checkout fails meanwhile.', note: 'Fixes it, but blocks writes on a busy table. Use CONCURRENTLY.' },
+      ] },
+    ],
+    root: 'Migration 0142 rebuilt the products table without its name index, so /search did a full table scan. Averages stayed low because other routes are fast; only p99 per route showed it.',
+    fix: 'Recreated the index concurrently; /search p99 dropped from 4.8s to 210ms.',
+    prevent: ['Alert on per-route p99 and SLO burn rate, not averages.', 'Run EXPLAIN checks on critical queries in CI after migrations.', 'Annotate deploys and migrations on Grafana dashboards.'],
+    lesson: ['observability', 'logs-traces'],
+  },
+];

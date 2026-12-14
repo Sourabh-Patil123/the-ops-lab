@@ -42,7 +42,8 @@ Each track runs Beginner → Intermediate → Interview prep. The full lesson li
 - **Done:** Labs: 6 guided missions in the pretend terminal (content/labs.ts) with self-checking steps and hints.
 - **Done:** Interview Prep (/interview): 225 questions, 25 for every topic (14 theory, 6 practical, 5 troubleshooting). Practicals for Linux, Git, Docker, Kubernetes and Terraform are auto-checked in the terminal. Questions live in content/interview.ts.
 - **Done:** Flashcards (decks, flip, missed cards come back, keyboard 1/2/3) and Mock Interview (multi-topic, timer, read aloud, key-point self-check, follow-up, scored report).
-- **Next:** Scenarios (interactive incident stories, one per topic); more labs; sign-up
+- **Done:** Scenarios: 9 interactive incident stories (one per topic) with real output per move, downtime score, root cause, ideal path and prevention. Stories live in content/scenarios.ts.
+- **Next:** more scenarios per topic; transcribed video knowledge; more labs; sign-up
 - **Phase 4:** playground, hands-on labs, certification, team/student dashboards.
 
 ## Lesson workflow
