@@ -1,0 +1,121 @@
+'use client';
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import Header from './Header';
+import Playground from './Playground';
+import { TRACKS } from '@/content/curriculum';
+import { INTERVIEW, type IQ } from '@/content/interview';
+
+type Mark = 'knew' | 'shaky' | 'no';
+const KIND: Record<IQ['kind'], string> = { concept: 'Theory', practical: 'Practical', troubleshoot: 'Troubleshooting' };
+
+export default function InterviewPrep() {
+  const [topic, setTopic] = useState<string | null>(null);
+  const [kind, setKind] = useState<'all' | IQ['kind']>('all');
+  const [level, setLevel] = useState<'all' | IQ['level']>('all');
+  const [onlyTop, setOnlyTop] = useState(false);
+  const [onlyNew, setOnlyNew] = useState(false);
+  const [openQ, setOpenQ] = useState<Record<string, boolean>>({});
+  const [shown, setShown] = useState<Record<string, boolean>>({});
+  const [marks, setMarks] = useState<Record<string, Mark>>({});
+  const [tryQ, setTryQ] = useState<IQ | null>(null);
+  useEffect(() => { try { setMarks(JSON.parse(localStorage.getItem('opslab-iq') || '{}')); } catch {} }, []);
+  const mark = (id: string, m: Mark) => setMarks((x) => { const n = { ...x, [id]: m }; try { localStorage.setItem('opslab-iq', JSON.stringify(n)); } catch {} return n; });
+
+  const qs = topic ? INTERVIEW[topic] ?? [] : [];
+  const list = useMemo(() => qs.filter((q) => (kind === 'all' || q.kind === kind) && (level === 'all' || q.level === level) && (!onlyTop || q.top) && (!onlyNew || !marks[q.id])), [qs, kind, level, onlyTop, onlyNew, marks]);
+  const t = TRACKS.find((x) => x.id === topic);
+
+  if (tryQ && tryQ.steps && tryQ.mode) {
+    return <Playground key={tryQ.id} lab={{ id: 'iq-' + tryQ.id, title: tryQ.q, mode: tryQ.mode, track: t?.name ?? '', level: tryQ.level === 'Advanced' ? 'Intermediate' : tryQ.level, story: 'Interview practical: solve it in the pretend terminal. Each step checks itself.', steps: tryQ.steps }} onExit={() => setTryQ(null)} />;
+  }
+
+  return (
+    <>
+      <Header active="interview" />
+      <div className="pg">
+        {!topic ? (
+          <>
+            <div className="pg-head"><div><h1>Interview Prep</h1><p>The questions interviewers really ask, with model answers: theory, hands-on practicals you solve in the terminal, and troubleshooting scenarios. Mark each one to track what you have nailed.</p></div></div>
+            <div className="cert-grid">
+              {TRACKS.map((x, k) => {
+                const b = INTERVIEW[x.id]; const done = b ? b.filter((q) => marks[q.id] === 'knew').length : 0;
+                return (
+                  <div key={x.id} className="tcard" style={{ ['--tc' as string]: x.color }}>
+                    <small style={{ color: x.color, fontWeight: 600 }}>Track {k + 1}</small>
+                    <h3>{x.name}</h3>
+                    {b ? (<>
+                      <p>{b.length} questions · {b.filter((q) => q.kind === 'concept').length} theory · {b.filter((q) => q.kind === 'practical').length} practical · {b.filter((q) => q.kind === 'troubleshoot').length} troubleshooting</p>
+                      <div className="prog"><i style={{ width: `${(done / b.length) * 100}%` }} /></div>
+                      <p style={{ fontSize: 13, marginTop: -6 }}>{done} of {b.length} marked "I knew it"</p>
+                      <button className="btn pri" onClick={() => setTopic(x.id)}>{done ? 'Continue' : 'Start practising'}</button>
+                    </>) : (<><p>Questions coming soon</p><button className="btn" disabled>Soon</button></>)}
+                  </div>
+                );
+              })}
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="pg-head">
+              <div>
+                <button className="btn" style={{ marginBottom: 10 }} onClick={() => setTopic(null)}>← All topics</button>
+                <h1>{t?.name} interview questions</h1>
+                <p>{qs.length} questions · {qs.filter((q) => marks[q.id] === 'knew').length} knew · {qs.filter((q) => marks[q.id] === 'shaky').length} shaky · {qs.filter((q) => marks[q.id] === 'no').length} to revise</p>
+              </div>
+            </div>
+            <div className="iq-filters">
+              {(['all', 'concept', 'practical', 'troubleshoot'] as const).map((k) => <button key={k} className={`chipbtn ${kind === k ? 'on' : ''}`} onClick={() => setKind(k)}>{k === 'all' ? 'All types' : KIND[k]}</button>)}
+              <span className="sep" />
+              {(['all', 'Beginner', 'Intermediate', 'Advanced'] as const).map((l) => <button key={l} className={`chipbtn ${level === l ? 'on' : ''}`} onClick={() => setLevel(l)}>{l === 'all' ? 'All levels' : l}</button>)}
+              <span className="sep" />
+              <button className={`chipbtn ${onlyTop ? 'on' : ''}`} onClick={() => setOnlyTop(!onlyTop)}>★ Most asked</button>
+              <button className={`chipbtn ${onlyNew ? 'on' : ''}`} onClick={() => setOnlyNew(!onlyNew)}>Not practised yet</button>
+            </div>
+            <p className="iq-count">{list.length} shown</p>
+            <div className="iq-list">
+              {list.map((q, n) => {
+                const open = openQ[q.id]; const ans = shown[q.id];
+                return (
+                  <article key={q.id} className={`iq panel ${open ? 'open' : ''}`}>
+                    <button className="iq-head" onClick={() => setOpenQ((o) => ({ ...o, [q.id]: !o[q.id] }))} aria-expanded={!!open}>
+                      <span className="iq-n">{n + 1}</span>
+                      <span className="iq-q">{q.q}</span>
+                      <span className="iq-tags">
+                        <span className={`tag k-${q.kind}`}>{KIND[q.kind]}</span>
+                        <span className="tag">{q.level}</span>
+                        {q.top && <span className="tag star">★</span>}
+                        {marks[q.id] && <span className={`tag m-${marks[q.id]}`}>{marks[q.id] === 'knew' ? '✓ knew' : marks[q.id] === 'shaky' ? 'shaky' : 'revise'}</span>}
+                      </span>
+                    </button>
+                    {open && (
+                      <div className="iq-body">
+                        {q.kind === 'practical' && q.steps && <button className="btn pri" onClick={() => setTryQ(q)}>Try it in the terminal →</button>}
+                        {!ans ? <button className="btn" onClick={() => setShown((s) => ({ ...s, [q.id]: true }))}>{q.kind === 'practical' ? 'Show solution' : 'Show answer'}</button> : (
+                          <div className="iq-ans">
+                            <div className="key"><b className="t">{q.kind === 'troubleshoot' ? 'HOW TO APPROACH IT' : q.kind === 'practical' ? 'WHAT TO DO' : 'SHORT ANSWER'}</b>{q.short}</div>
+                            {q.solution && <div className="cmd">{q.solution.split('\n').map((l, i) => <div key={i}><span className="p">$</span> {l}</div>)}</div>}
+                            {q.alt && <p><b>Also correct:</b> <code>{q.alt}</code></p>}
+                            <p><b>{q.kind === 'troubleshoot' ? 'Step by step' : 'Going deeper'}:</b> {q.deep}</p>
+                            <p><b>Likely follow-up:</b> {q.follow}</p>
+                            {q.mistake && <p className="iq-mistake"><b>Common mistake:</b> {q.mistake}</p>}
+                            {q.lesson && <p><Link href={`/learn/${q.lesson[0]}/${q.lesson[1]}/`}>Revise the lesson →</Link></p>}
+                            <div className="iq-marks">
+                              <span>How did you do?</span>
+                              {(['knew', 'shaky', 'no'] as Mark[]).map((m) => <button key={m} className={`chipbtn ${marks[q.id] === m ? 'on' : ''}`} onClick={() => mark(q.id, m)}>{m === 'knew' ? 'I knew it' : m === 'shaky' ? 'Shaky' : "Didn't know"}</button>)}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+              {!list.length && <p className="iq-count">No questions match these filters.</p>}
+            </div>
+          </>
+        )}
+      </div>
+    </>
+  );
+}

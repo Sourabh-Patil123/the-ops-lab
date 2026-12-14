@@ -200,3 +200,25 @@ nav a,nav button{flex:1 0 auto;text-align:center;padding:8px 10px;white-space:no
 .term-body{overflow-x:auto}
 }
 @media(max-width:520px){.brand span{display:none}.brand b{font-size:17px}header{gap:10px;padding-top:10px;padding-bottom:10px}nav button:disabled{display:none}}
+/* interview prep */
+.iq-filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.iq-filters .sep{width:1px;height:22px;background:var(--line);margin:0 4px}
+.chipbtn{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 12px;font-size:13.5px;font-weight:500}
+.chipbtn.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.iq-count{color:var(--mute);font-size:13px;margin:6px 0 10px}
+.iq-list{display:grid;gap:10px;max-width:980px}
+.iq{padding:0;overflow:hidden}
+.iq-head{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;padding:14px 16px}
+.iq-n{flex:none;width:28px;height:28px;border-radius:8px;background:var(--zone);display:grid;place-items:center;font-weight:700;font-size:13px}
+.iq-q{flex:1;font-weight:600;font-size:15.5px;line-height:1.4}
+.iq-tags{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:260px}
+.tag{font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:99px;background:var(--zone);color:var(--mute);white-space:nowrap}
+.tag.k-concept{background:#e7f2ff;color:#0b6fd1}.tag.k-practical{background:var(--brandz);color:var(--brand)}.tag.k-troubleshoot{background:#fdecec;color:#c0262c}
+:root[data-theme=dark] .tag.k-concept{background:#0b1d33}:root[data-theme=dark] .tag.k-troubleshoot{background:#2a0c0e}
+.tag.star{color:#c77700}.tag.m-knew{background:#12a150;color:#fff}.tag.m-shaky{background:#e0a100;color:#fff}.tag.m-no{background:#e5383b;color:#fff}
+.iq-body{padding:0 16px 16px 56px;display:grid;gap:10px;justify-items:start}
+.iq-ans{width:100%}.iq-ans p{margin:8px 0}.iq-ans .key{margin:0 0 8px}
+.iq-mistake{color:#c0262c}
+.iq-marks{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.iq-marks span{font-size:13px;color:var(--mute);margin-right:4px}
+@media(max-width:600px){.iq-head{flex-wrap:wrap}.iq-tags{max-width:none;justify-content:flex-start;width:100%;padding-left:40px}.iq-body{padding-left:16px}}
