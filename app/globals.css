@@ -188,3 +188,15 @@ nav button:disabled{opacity:.4;cursor:default}
 .lstep b{display:block;font-weight:600}.lstep.done b{text-decoration:line-through;text-decoration-color:var(--mute);font-weight:500}
 .lstep code{display:inline-block;margin-top:4px;font-size:12.5px;background:var(--zone);padding:2px 6px;border-radius:6px;overflow-wrap:anywhere}
 .hintbtn{margin-top:4px;border:0;background:none;color:var(--brand);font-weight:600;padding:0;font-size:13px}
+/* phone: keep the main tabs visible as a scrollable row under the logo */
+@media(max-width:820px){
+nav{display:flex!important;order:3;width:100%;margin:2px 0 0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;justify-content:space-between}
+nav::-webkit-scrollbar{display:none}
+nav a,nav button{flex:1 0 auto;text-align:center;padding:8px 10px;white-space:nowrap}
+.hdr-r{margin-left:auto}
+.pg-tabs{display:flex;overflow-x:auto;width:100%}
+.pg-tabs button{flex:1 0 auto;padding:8px 12px}
+.term-body .tl.out,.term-body .tl.err{white-space:pre;overflow-wrap:normal}
+.term-body{overflow-x:auto}
+}
+@media(max-width:520px){.brand span{display:none}.brand b{font-size:17px}header{gap:10px;padding-top:10px;padding-bottom:10px}nav button:disabled{display:none}}
