@@ -2,8 +2,10 @@
 import { useEffect, useRef, useState } from 'react';
 import Header from './Header';
 import type { Lab } from '@/content/labs';
+import { newWorld, net, NET_CMDS, NET_HELP, ci, CI_CMDS, CI_HELP, aws, AWS_HELP, obs, OBS_CMDS, OBS_HELP } from './sim-extra';
 
-type Mode = 'linux' | 'docker' | 'k8s' | 'git' | 'tf';
+type Mode = 'linux' | 'docker' | 'k8s' | 'git' | 'tf' | 'net' | 'ci' | 'aws' | 'obs';
+const EMPTY = (): Record<Mode, Line[]> => ({ linux: [], docker: [], k8s: [], git: [], tf: [], net: [], ci: [], aws: [], obs: [] });
 type Line = { t: 'in' | 'out' | 'err' | 'note'; s: string };
 type Res = { out: string; err?: boolean; why: string };
 
@@ -41,6 +43,18 @@ const MODES: { id: Mode; label: string; prompt: string; hint: string; tries: [st
   { id: 'tf', label: 'Terraform', prompt: 'ops@opslab', hint: 'A pretend Terraform project that builds a VPC and an S3 bucket.', tries: [
     ['terraform init', 'download providers'], ['terraform fmt', 'tidy the code'], ['terraform validate', 'check syntax'], ['terraform plan', 'preview changes'], ['terraform apply', 'make it real'],
     ['terraform state list', 'what Terraform manages'], ['terraform output', 'show outputs'], ['terraform plan', 'plan again: no changes'], ['terraform destroy', 'remove everything'] ] },
+  { id: 'net', label: 'Networking', prompt: 'ops@web-1', hint: 'Troubleshoot pretend hosts: api.shop.local, db.shop.local, shop.example.com.', tries: [
+    ['ip a', 'my IP address'], ['ping api.shop.local', 'is the host up?'], ['dig api.shop.local', 'DNS lookup'], ['dig nope.shop.local', 'a name that does not exist'], ['curl http://api.shop.local:8080/health', 'call the API'],
+    ['ss -tlnp', 'which ports are listening'], ['curl -v http://api.shop.local:8081/health', 'verbose request'], ['curl -I https://shop.example.com', 'headers only'], ['nc -zv db.shop.local 5432', 'test a port'], ['traceroute shop.example.com', 'the route there'] ] },
+  { id: 'ci', label: 'CI/CD', prompt: 'ops@shop-web', hint: 'A pretend repo whose GitHub Actions pipeline is red.', tries: [
+    ['gh run list', 'recent pipeline runs'], ['gh run view 4512 --log-failed', 'why did it fail?'], ['cat .github/workflows/ci.yml', 'the pipeline file'], ['ls', 'files in the repo'], ['npm ci', 'install like CI does'],
+    ['npm install', 'install and create the lockfile'], ['npm test', 'run the tests'], ['git add package-lock.json', 'stage it'], ['git commit -m "Commit lockfile"', 'commit'], ['git push', 'trigger CI'], ['gh run watch', 'watch the new run'] ] },
+  { id: 'aws', label: 'AWS CLI', prompt: 'ops@laptop', hint: 'A pretend AWS account with two EC2 servers and an S3 bucket.', tries: [
+    ['aws sts get-caller-identity', 'who am I?'], ['aws s3 ls', 'list buckets'], ['aws s3 mb s3://ops-backups-2026', 'make a bucket'], ['aws s3 cp backup.tgz s3://ops-backups-2026/db/', 'upload a file'], ['aws s3 ls s3://ops-backups-2026', 'list objects'],
+    ['aws ec2 describe-instances', 'list servers'], ['aws ec2 stop-instances --instance-ids i-0f9e8d7c6b5a40321', 'stop the dev server'], ['aws logs tail /ecs/web', 'read logs'] ] },
+  { id: 'obs', label: 'Prometheus', prompt: 'promql', hint: 'A pretend Prometheus scraping a shop with three web instances.', tries: [
+    ['targets', 'what is scraped'], ['alerts', 'what is firing'], ['query up', 'which targets are up'], ['query up == 0', 'only the down ones'], ['query rate(http_requests_total[5m])', 'requests per second'],
+    ['query sum by (status) (rate(http_requests_total[5m]))', 'errors vs OK'], ['query histogram_quantile(0.95, sum by (le, route) (rate(http_request_duration_seconds_bucket[5m])))', 'p95 latency'], ['curl localhost:8000/metrics', 'raw metrics page'] ] },
 ];
 
 export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => void } = {}) {
@@ -48,7 +62,7 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
   const [step, setStep] = useState(0);
   const [showHint, setShowHint] = useState(false);
   const labDone = !!lab && step >= lab.steps.length;
-  const [lines, setLines] = useState<Record<Mode, Line[]>>({ linux: [], docker: [], k8s: [], git: [], tf: [] });
+  const [lines, setLines] = useState<Record<Mode, Line[]>>(EMPTY());
   const [why, setWhy] = useState('Type a command, or click one on the right. Try "help".');
   const [input, setInput] = useState('');
   const [hist, setHist] = useState<string[]>([]);
@@ -60,6 +74,7 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
   const pods = useRef<Pod[]>([0, 1, 2].map(() => ({ name: pname(), ready: true })));
   const repo = useRef({ branch: 'main', branches: ['main'], staged: [] as string[], modified: ['app.py', 'README.md'], log: { main: ['7b3d0a1 Add cart', 'c1e2f90 Initial commit'] } as Record<string, string[]>, ahead: 0 });
   const tf = useRef({ init: false, applied: false });
+  const world = useRef(newWorld());
   const endRef = useRef<HTMLDivElement>(null);
   const inRef = useRef<HTMLInputElement>(null);
 
@@ -268,16 +283,20 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
       if (!res.err) res = { out: res.out, why: `A pipe (|) sends the output of each command into the next: ${whys.join(' → ')}. Small tools, chained.` };
     } else {
       const [head, ...rest] = tok(cmd);
-      if (head === 'docker') res = docker(rest);
+      if (mode === 'ci' && CI_CMDS.includes(head)) res = ci(world.current, head, rest);
+      else if (head === 'aws') res = aws(world.current, rest);
+      else if (NET_CMDS.includes(head)) res = net(head, rest);
+      else if (OBS_CMDS.includes(head)) res = obs(head, cmd.slice(head.length).trim());
+      else if (head === 'docker') res = docker(rest);
       else if (head === 'kubectl' || head === 'k') res = k8s(rest);
       else if (head === 'git') res = git(rest);
       else if (head === 'terraform' || head === 'tf') res = terraform(rest);
-      else if (head === 'help' && mode !== 'linux') res = ({ docker: () => docker(['help']), k8s: () => k8s(['help']), git: () => git(['help']), tf: () => terraform(['help']) } as Record<string, () => Res>)[mode]();
+      else if (head === 'help' && mode !== 'linux') res = ({ docker: () => docker(['help']), k8s: () => k8s(['help']), git: () => git(['help']), tf: () => terraform(['help']), net: () => NET_HELP, ci: () => CI_HELP, aws: () => AWS_HELP, obs: () => OBS_HELP } as Record<string, () => Res>)[mode]();
       else res = linux(head, rest);
     }
     setLines((L) => ({ ...L, [mode]: [...L[mode], { t: 'in', s: cmd }, ...(res.out ? [{ t: res.err ? 'err' : 'out', s: res.out } as Line] : [])] }));
     setWhy(res.why);
-    if (lab && !res.err && step < lab.steps.length && lab.steps[step].match.test(cmd)) {
+    if (lab && step < lab.steps.length && (!res.err || lab.steps[step].allowErr) && lab.steps[step].match.test(cmd)) {
       const n = step + 1; setStep(n); setShowHint(false);
       if (n >= lab.steps.length) { try { const d = JSON.parse(localStorage.getItem('opslab-labs') || '{}'); d[lab.id] = 1; localStorage.setItem('opslab-labs', JSON.stringify(d)); } catch {} }
     }
@@ -342,7 +361,7 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
             <div className="tries">
               {m.tries.map(([c, d]) => <button key={c} onClick={() => fill(c)}><code>{c}</code><small>{d}</small></button>)}
             </div></>}
-            <button className="btn" style={{ marginTop: 12, width: '100%' }} onClick={() => { fs.current = initFS(); cwd.current = '/home/ops'; ctrs.current = []; pods.current = [0, 1, 2].map(() => ({ name: pname(), ready: true })); repo.current = { branch: 'main', branches: ['main'], staged: [], modified: ['app.py', 'README.md'], log: { main: ['7b3d0a1 Add cart', 'c1e2f90 Initial commit'] }, ahead: 0 }; tf.current = { init: false, applied: false }; setLines({ linux: [], docker: [], k8s: [], git: [], tf: [] }); setStep(0); setShowHint(false); setWhy('Everything was reset to the starting state.'); }}>{lab ? 'Restart lab' : 'Reset playground'}</button>
+            <button className="btn" style={{ marginTop: 12, width: '100%' }} onClick={() => { fs.current = initFS(); cwd.current = '/home/ops'; ctrs.current = []; pods.current = [0, 1, 2].map(() => ({ name: pname(), ready: true })); repo.current = { branch: 'main', branches: ['main'], staged: [], modified: ['app.py', 'README.md'], log: { main: ['7b3d0a1 Add cart', 'c1e2f90 Initial commit'] }, ahead: 0 }; tf.current = { init: false, applied: false }; world.current = newWorld(); setLines(EMPTY()); setStep(0); setShowHint(false); setWhy('Everything was reset to the starting state.'); }}>{lab ? 'Restart lab' : 'Reset playground'}</button>
           </aside>
         </div>
       </div>

@@ -39,7 +39,7 @@ Each track runs Beginner → Intermediate → Interview prep. The full lesson li
 - **Phase 2–3 (done):** all 44 lessons across 9 tracks, including an interview-prep lesson per track.
 - **Done:** day/night themes, Playground (pretend terminal for Linux with pipes, Docker and Compose, kubectl, Git and Terraform at /playground).
 - **Done:** Certification for all 9 tracks (10-question exams, 70% to pass, printable certificate saved in the browser). Add more tracks in components/Certification.tsx (BANK).
-- **Done:** Labs: 6 guided missions in the pretend terminal (content/labs.ts) with self-checking steps and hints.
+- **Done:** Labs: 10 guided missions in the pretend terminal (content/labs.ts) with self-checking steps and hints, covering every track. Playground modes: Linux, Docker, kubectl, Git, Terraform, Networking, CI/CD, AWS CLI, Prometheus.
 - **Done:** Interview Prep (/interview): 225 questions, 25 for every topic (14 theory, 6 practical, 5 troubleshooting). Practicals for Linux, Git, Docker, Kubernetes and Terraform are auto-checked in the terminal. Questions live in content/interview.ts.
 - **Done:** Flashcards (decks, flip, missed cards come back, keyboard 1/2/3) and Mock Interview (multi-topic, timer, read aloud, key-point self-check, follow-up, scored report).
 - **Done:** Scenarios: 9 interactive incident stories (one per topic) with real output per move, downtime score, root cause, ideal path and prevention. Stories live in content/scenarios.ts.

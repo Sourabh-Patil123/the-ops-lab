@@ -1,6 +1,6 @@
 // Guided labs. Each step passes when the typed command matches `match` and did not error.
-export type LabStep = { task: string; hint: string; match: RegExp };
-export type Lab = { id: string; title: string; mode: 'linux' | 'docker' | 'k8s' | 'git' | 'tf'; track: string; level: 'Beginner' | 'Intermediate'; story: string; steps: LabStep[] };
+export type LabStep = { task: string; hint: string; match: RegExp; allowErr?: boolean };
+export type Lab = { id: string; title: string; mode: 'linux' | 'docker' | 'k8s' | 'git' | 'tf' | 'net' | 'ci' | 'aws' | 'obs'; track: string; level: 'Beginner' | 'Intermediate'; story: string; steps: LabStep[] };
 
 export const LABS: Lab[] = [
   {
@@ -71,6 +71,57 @@ export const LABS: Lab[] = [
       { task: 'Apply them', hint: 'terraform apply', match: /^(terraform|tf)\s+apply$/ },
       { task: 'List what Terraform now manages', hint: 'terraform state list', match: /^(terraform|tf)\s+state\s+list$/ },
       { task: 'Destroy everything', hint: 'terraform destroy', match: /^(terraform|tf)\s+destroy$/ },
+    ],
+  },
+  {
+    id: 'net-debug', title: 'Why won\'t the API answer?', mode: 'net', track: 'Networking', level: 'Beginner',
+    story: 'The front end says it cannot reach api.shop.local:8080. Work from DNS to ports to HTTP, layer by layer, and find the real problem.',
+    steps: [
+      { task: 'Check DNS: what IP does api.shop.local resolve to?', hint: 'dig api.shop.local', match: /^(dig|nslookup|host)\s+.*api\.shop\.local/ },
+      { task: 'Check the host is reachable', hint: 'ping api.shop.local', match: /^ping\s+.*api\.shop\.local$/ },
+      { task: 'Call the health endpoint on port 8080', hint: 'curl http://api.shop.local:8080/health', match: /^curl\s+.*api\.shop\.local:8080/, allowErr: true },
+      { task: '"Connection refused": see which ports are really listening', hint: 'ss -tlnp', match: /^ss\s+-\w*l\w*/ },
+      { task: 'Call the API on the port it actually uses, verbosely', hint: 'curl -v http://api.shop.local:8081/health', match: /^curl\s+(?=.*-v).*api\.shop\.local:8081/ },
+      { task: 'Bonus: test the database port, which times out instead', hint: 'nc -zv db.shop.local 5432', match: /^nc\s+.*db\.shop\.local\s+5432$/, allowErr: true },
+    ],
+  },
+  {
+    id: 'ci-fix', title: 'Turn a red pipeline green', mode: 'ci', track: 'CI/CD', level: 'Beginner',
+    story: 'Every push fails CI, but it works on everyone\'s laptop. Find the failing step, fix the cause, and watch the pipeline pass.',
+    steps: [
+      { task: 'List the recent pipeline runs', hint: 'gh run list', match: /^gh\s+run\s+list$/ },
+      { task: 'Read the log of the failed run', hint: 'gh run view 4512 --log-failed', match: /^gh\s+run\s+view\s+4512/ },
+      { task: 'Look at the files in the repo: what is missing?', hint: 'ls', match: /^ls$/ },
+      { task: 'Install dependencies, which creates the lockfile', hint: 'npm install', match: /^npm\s+(install|i)$/ },
+      { task: 'Run the tests locally', hint: 'npm test', match: /^npm\s+test$/ },
+      { task: 'Stage the lockfile', hint: 'git add package-lock.json', match: /^git\s+add\s+(package-lock\.json|\.)$/ },
+      { task: 'Commit it', hint: 'git commit -m "Commit package-lock.json"', match: /^git\s+commit\s+-m\s+.+/ },
+      { task: 'Push to trigger CI', hint: 'git push', match: /^git\s+push\b/ },
+      { task: 'Watch the new run go green', hint: 'gh run watch', match: /^gh\s+run\s+watch$/ },
+    ],
+  },
+  {
+    id: 'aws-backup', title: 'Back up to S3 and save money on EC2', mode: 'aws', track: 'AWS', level: 'Beginner',
+    story: 'Upload tonight\'s database backup to a new S3 bucket, then stop the dev server so it does not cost money overnight (and leave production alone).',
+    steps: [
+      { task: 'Check which account and identity you are using', hint: 'aws sts get-caller-identity', match: /^aws\s+sts\s+get-caller-identity$/ },
+      { task: 'Create a bucket for backups', hint: 'aws s3 mb s3://ops-backups-2026', match: /^aws\s+s3\s+mb\s+s3:\/\/[a-z0-9][a-z0-9.-]{2,62}$/ },
+      { task: 'Upload backup.tgz into a db/ folder in it', hint: 'aws s3 cp backup.tgz s3://ops-backups-2026/db/', match: /^aws\s+s3\s+cp\s+backup\.tgz\s+s3:\/\/\S+/ },
+      { task: 'Confirm the upload by listing the bucket', hint: 'aws s3 ls s3://ops-backups-2026/db/', match: /^aws\s+s3\s+ls\s+s3:\/\/\S+/ },
+      { task: 'List the EC2 servers', hint: 'aws ec2 describe-instances', match: /^aws\s+ec2\s+describe-instances/ },
+      { task: 'Stop only the dev server (web-dev-1)', hint: 'aws ec2 stop-instances --instance-ids i-0f9e8d7c6b5a40321', match: /^aws\s+ec2\s+stop-instances\s+--instance-ids\s+i-0f9e8d7c6b5a40321$/ },
+    ],
+  },
+  {
+    id: 'obs-investigate', title: 'Investigate a firing alert', mode: 'obs', track: 'Prometheus & Grafana', level: 'Intermediate',
+    story: 'You are paged: HighErrorRate is firing. Use Prometheus to find what is down, how bad the errors are, and which route is slow.',
+    steps: [
+      { task: 'See which alerts are firing', hint: 'alerts', match: /^alerts$/ },
+      { task: 'Check the scrape targets', hint: 'targets', match: /^targets$/ },
+      { task: 'Query which instances are up', hint: 'query up', match: /^query\s+up$/ },
+      { task: 'Get the per-second request rate', hint: 'query rate(http_requests_total[5m])', match: /^query\s+rate\(http_requests_total\[\d+m\]\)$/ },
+      { task: 'Split traffic by status code to size the errors', hint: 'query sum by (status) (rate(http_requests_total[5m]))', match: /^query\s+sum\s*(by\s*\(status\)\s*)?\(rate\(http_requests_total\[\d+m\]\)\)(\s*by\s*\(status\))?$/ },
+      { task: 'Find p95 latency per route', hint: 'query histogram_quantile(0.95, sum by (le, route) (rate(http_request_duration_seconds_bucket[5m])))', match: /^query\s+histogram_quantile\(0\.95,/ },
     ],
   },
 ];
