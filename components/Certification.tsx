@@ -7,6 +7,36 @@ type Q = { q: string; opts: string[]; a: number; why: string };
 // Question banks per track. Only Linux is written so far; add more tracks the same way.
 const BANK: Record<string, Q[]> = {
   linux: [
+    { q: 'Your prompt ends in # instead of $. What does that tell you?', opts: ['You are in vi', 'You are root', 'The disk is full', 'You are on a remote server'], a: 1, why: '$ is a normal user, # is root. Be extra careful when you see #.' },
+    { q: 'What is the difference between sudo -i and sudo -s?', opts: ['There is none', '-i gives a full root login shell in /root; -s gives a root shell in your current folder', '-s is for scripts only', '-i asks for the root password'], a: 1, why: 'sudo -i loads root\'s login environment and home; sudo -s keeps your folder and most of your environment.' },
+    { q: 'You run echo "web2" > hosts.txt on a file that already had 5 lines. What does it contain now?', opts: ['6 lines', 'Only "web2"', 'Nothing', 'An error'], a: 1, why: '> replaces the file. >> would have appended.' },
+    { q: 'Which command deletes a folder only if it is empty?', opts: ['rm -rf', 'rmdir', 'rm -r', 'del'], a: 1, why: 'rmdir refuses to delete a folder that still has files, which makes it the safe choice.' },
+    { q: 'What does mkdir -p projects/aws/week1 do that plain mkdir does not?', opts: ['Makes it private', 'Creates any missing parent folders', 'Sets permissions to 700', 'Prints the path'], a: 1, why: '-p creates every folder along the path and does not complain if it exists.' },
+    { q: 'How do you rename app.conf to app.conf.old?', opts: ['rename app.conf app.conf.old', 'cp -r app.conf app.conf.old', 'mv app.conf app.conf.old', 'chmod app.conf.old'], a: 2, why: 'Linux renames with mv: moving a file to a new name.' },
+    { q: 'In tar -czf backup.tar.gz /etc/nginx, what does each letter mean?', opts: ['copy, zip, force', 'create, gzip, file name follows', 'check, zero, fast', 'compress, zone, folder'], a: 1, why: 'c = create, z = gzip, f = the archive file name. x extracts, t lists.' },
+    { q: 'You opened a file in vi and made a mess. How do you quit WITHOUT saving?', opts: [':wq', ':q!', 'Ctrl+S', ':save'], a: 1, why: ':q! quits and discards changes. :wq saves and quits.' },
+    { q: 'You type letters in vi but nothing appears as text; commands happen instead. Why?', opts: ['The file is read-only', 'You are in NORMAL mode: press i to insert', 'vi is broken', 'You need sudo'], a: 1, why: 'vi starts in normal mode where keys are commands. i switches to insert mode; Esc goes back.' },
+    { q: 'Which command counts how many lines in app.log contain ERROR?', opts: ['grep -c ERROR app.log', 'find ERROR app.log', 'cat -n app.log', 'sed ERROR app.log'], a: 0, why: 'grep -c counts matching lines. grep ERROR app.log | wc -l does the same.' },
+    { q: 'Why do people run sort before uniq?', opts: ['uniq only removes duplicates that are next to each other', 'sort makes it faster', 'uniq needs numbers', 'It is just a habit'], a: 0, why: 'uniq compares neighbouring lines only, so equal lines must be grouped first.' },
+    { q: "What does sed -i 's/80/8080/g' nginx.conf do?", opts: ['Prints the file with 80 replaced', 'Changes every 80 to 8080 inside the file itself', 'Searches for 80', 'Deletes line 80'], a: 1, why: '-i edits in place. Without -i, sed only prints the changed text. -i.bak keeps a backup.' },
+    { q: 'grep vs find: which is right?', opts: ['grep finds files by name; find searches inside them', 'grep searches inside files; find finds files by name, size or age', 'They are the same', 'find only works as root'], a: 1, why: 'grep = text inside files. find = the files themselves.' },
+    { q: 'diff -u old.conf new.conf shows a line starting with +. What does it mean?', opts: ['The line was removed', 'The line was added in new.conf', 'The line is a comment', 'The line has an error'], a: 1, why: '- lines were removed, + lines were added. Git uses the same format.' },
+    { q: 'You ran sudo yum install -y nginx, but curl localhost is refused. Most likely reason?', opts: ['nginx is broken', 'Installing does not start the service', 'curl needs sudo', 'Port 80 is blocked by yum'], a: 1, why: 'Start it with systemctl start nginx, and enable it so it starts at boot.' },
+    { q: 'What does systemctl enable nginx do?', opts: ['Starts nginx now', 'Makes nginx start automatically at boot', 'Installs nginx', 'Opens port 80'], a: 1, why: 'enable = at boot. start = now. enable --now does both.' },
+    { q: 'httpd will not start while nginx is running. journalctl -u httpd shows "Address already in use". Why?', opts: ['Apache is not installed', 'Both want port 80 and only one program can listen on a port', 'The disk is full', 'SELinux blocks Apache'], a: 1, why: 'Stop nginx or move one of them to another port.' },
+    { q: 'On a Red Hat server, which command installs Apache?', opts: ['apt install apache2', 'yum install httpd', 'yum install apache2', 'rpm install apache'], a: 1, why: 'Red Hat family uses yum/dnf and calls Apache httpd. Ubuntu uses apt and apache2.' },
+    { q: 'Where is nginx\'s main config file on Red Hat?', opts: ['/usr/share/nginx/nginx.conf', '/etc/nginx/nginx.conf', '/var/www/nginx.conf', '/home/nginx/nginx.conf'], a: 1, why: 'Config lives in /etc. Pages are served from /usr/share/nginx/html and logs go to /var/log/nginx.' },
+    { q: 'Which command tests nginx\'s config before you reload it?', opts: ['nginx -t', 'nginx --check', 'systemctl test nginx', 'curl -t nginx'], a: 0, why: 'nginx -t catches syntax errors that would otherwise take the site down on restart.' },
+    { q: 'kill -9 vs a plain kill: what is the difference?', opts: ['-9 kills 9 processes', 'Plain kill sends TERM (polite stop); -9 sends KILL (instant, no clean-up)', '-9 is safer', 'There is none'], a: 1, why: 'Use -9 only when a process ignores TERM. They are different signals, not levels.' },
+    { q: 'The disk is at 95%. Which pair of commands finds the cause?', opts: ['top then ps', 'df -h then du -sh /var/* | sort -h', 'free -h then uptime', 'ls then rm'], a: 1, why: 'df shows which disk is full, du shows which folder filled it.' },
+    { q: 'In free -h, which column tells you how much memory apps can still use?', opts: ['free', 'used', 'available', 'shared'], a: 2, why: 'Linux uses spare memory as cache, so "free" looks low. "available" is the real number.' },
+    { q: 'Which command shows the Linux distribution and version?', opts: ['uname -a', 'cat /etc/os-release', 'lscpu', 'hostname'], a: 1, why: 'os-release names the distribution. uname -a shows the kernel version.' },
+    { q: 'You ran export course=DevOps, logged out and back in. echo $course prints nothing. Why?', opts: ['export is broken', 'export only lasts for the current session; add it to ~/.bashrc to keep it', 'You need sudo export', 'Variables must be in capitals'], a: 1, why: '~/.bashrc runs at every login, so settings in it survive.' },
+    { q: 'JAVA_HOME points to Java 11, but java -version still says 17. What fixes it?', opts: ['Reinstall Java 11', 'Put $JAVA_HOME/bin at the front of PATH', 'Delete Java 17', 'Run java with sudo'], a: 1, why: 'The java command is found through PATH, left to right. JAVA_HOME is read by tools like Maven and Tomcat.' },
+    { q: 'Which command adds an alias permanently without wiping your settings?', opts: ["echo \"alias ll='ls -la'\" > ~/.bashrc", "echo \"alias ll='ls -la'\" >> ~/.bashrc", "alias ll='ls -la'", 'export ll=ls'], a: 1, why: '>> appends. > would replace the whole .bashrc file.' },
+    { q: 'What does ssh-copy-id ops@server2 do?', opts: ['Copies your private key to server2', 'Appends your PUBLIC key to ~/.ssh/authorized_keys on server2', 'Copies server2\'s files to you', 'Creates a new user'], a: 1, why: 'After that you can ssh in with your key, no password. The private key never leaves your machine.' },
+    { q: 'SSH refuses your EC2 key with "UNPROTECTED PRIVATE KEY FILE". What do you run?', opts: ['chmod 777 key.pem', 'chmod 400 key.pem', 'sudo ssh', 'ssh-keygen key.pem'], a: 1, why: 'SSH requires that only you can read the private key.' },
+    { q: 'For a real server, which sshd_config settings are safest?', opts: ['PermitRootLogin yes, PasswordAuthentication yes', 'PermitRootLogin no, PasswordAuthentication no', 'Port 23, PermitRootLogin yes', 'PasswordAuthentication yes only'], a: 1, why: 'Log in as a normal user with a key, then use sudo. Bots try passwords on public servers constantly.' },
     { q: 'What is the only way a normal program can ask the kernel to read a file?', opts: ['Writing to the CPU directly', 'A system call', 'Editing /proc', 'Asking systemd'], a: 1, why: 'Programs in user space use system calls like open() and read(); they never touch hardware directly.' },
     { q: 'Which process is always PID 1 on a modern Linux server?', opts: ['bash', 'sshd', 'systemd', 'init.d'], a: 2, why: 'The kernel starts systemd first, and it starts every other service.' },
     { q: 'What does chmod 750 deploy.sh give the group?', opts: ['Read, write, execute', 'Read and execute', 'Read only', 'No access'], a: 1, why: '7 = rwx for the owner, 5 = r-x for the group, 0 = nothing for others.' },
@@ -116,6 +146,7 @@ const BANK: Record<string, Q[]> = {
   ],
 };
 const PASS = 0.7;
+const EXAM_SIZE = 10;
 
 export default function Certification() {
   const [track, setTrack] = useState<string | null>(null);
@@ -126,7 +157,7 @@ export default function Certification() {
   const [earned, setEarned] = useState<Record<string, { name: string; score: number; date: string }>>({});
   useEffect(() => { try { setEarned(JSON.parse(localStorage.getItem('opslab-certs') || '{}')); } catch {} }, []);
 
-  const qs = track ? BANK[track] : [];
+  const [qs, setQs] = useState<Q[]>([]);
   const done = track && picks.length === qs.length;
   const score = picks.filter((p, k) => p === qs[k]?.a).length;
   const cert0 = track ? earned[track] : undefined;
@@ -138,7 +169,8 @@ export default function Certification() {
     const n = { ...earned, [track]: { name: name.trim(), score: Math.round((score / qs.length) * 100), date: new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' }) } };
     setEarned(n); try { localStorage.setItem('opslab-certs', JSON.stringify(n)); } catch {}
   };
-  const start = (id: string) => { setTrack(id); setI(0); setPicks([]); setView(false); };
+  const draw = (id: string) => { const all = [...BANK[id]]; for (let k = all.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [all[k], all[j]] = [all[j], all[k]]; } return all.slice(0, EXAM_SIZE).map((x) => { const order = x.opts.map((_, k) => k); for (let k = order.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; } return { ...x, opts: order.map((k) => x.opts[k]), a: order.indexOf(x.a) }; }); };
+  const start = (id: string) => { setTrack(id); setQs(draw(id)); setI(0); setPicks([]); setView(false); };
   const cert = track ? earned[track] : undefined;
 
   return (
@@ -147,7 +179,7 @@ export default function Certification() {
       <div className="pg">
         {!track ? (
           <>
-            <div className="pg-head"><div><h1>Certification</h1><p>Pass a 10-question exam at {PASS * 100}% or more to earn a certificate for a track. Your certificates are saved in this browser.</p></div></div>
+            <div className="pg-head"><div><h1>Certification</h1><p>Pass a 10-question exam (drawn at random from the track's question pool) at {PASS * 100}% or more to earn a certificate for a track. Your certificates are saved in this browser.</p></div></div>
             <div className="cert-grid">
               {TRACKS.map((x, k) => {
                 const ready = !!BANK[x.id]; const got = earned[x.id];
