@@ -50,7 +50,7 @@ export const LABS: Lab[] = [
   },
   {
     id: 'git-feature', title: 'Ship a feature branch', mode: 'git', track: 'Git', level: 'Beginner',
-    story: 'Create a branch, commit your change, merge it into main and push.',
+    story: 'Create a branch, commit your change, merge it into main, pick up a teammate\'s work and push.',
     steps: [
       { task: 'Create and switch to feature/search', hint: 'git switch -c feature/search', match: /^git\s+(switch\s+-c|checkout\s+-b)\s+feature\/search$/ },
       { task: 'Check what changed', hint: 'git status', match: /^git\s+status$/ },
@@ -58,7 +58,8 @@ export const LABS: Lab[] = [
       { task: 'Commit with a message', hint: 'git commit -m "Add search"', match: /^git\s+commit\s+-m\s+.+/ },
       { task: 'Go back to main', hint: 'git switch main', match: /^git\s+(switch|checkout)\s+main$/ },
       { task: 'Merge the feature branch', hint: 'git merge feature/search', match: /^git\s+merge\s+feature\/search$/ },
-      { task: 'Push main', hint: 'git push origin main', match: /^git\s+push\b/ },
+      { task: 'A teammate pushed too: bring in their commits first', hint: 'git pull --rebase', match: /^git\s+pull(\s+--rebase)?$/ },
+      { task: 'Now push main', hint: 'git push origin main', match: /^git\s+push\b/ },
     ],
   },
   {

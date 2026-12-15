@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import Header from './Header';
 import type { Lab } from '@/content/labs';
 import { makeLinux, LINUX_HELP } from './sim-linux';
+import { makeGit } from './sim-git';
 import { newWorld, net, NET_CMDS, NET_HELP, ci, CI_CMDS, CI_HELP, aws, AWS_HELP, obs, OBS_CMDS, OBS_HELP } from './sim-extra';
 
 type Mode = 'linux' | 'docker' | 'k8s' | 'git' | 'tf' | 'net' | 'ci' | 'aws' | 'obs';
@@ -50,9 +51,11 @@ const MODES: { id: Mode; label: string; prompt: string; hint: string; tries: [st
     ['kubectl get nodes', 'cluster machines'], ['kubectl get pods', 'running pods'], ['kubectl get deploy', 'deployments'], ['kubectl scale deploy/web --replicas=5', 'add pods'],
     ['kubectl delete pod <name>', 'watch it self-heal'], ['kubectl get svc', 'services'], ['kubectl logs <pod>', 'pod output'], ['kubectl rollout restart deploy/web', 'replace every pod'],
     ['kubectl apply -f web.yaml', 'deploy from a file'], ['kubectl get all', 'everything at once'], ['kubectl get events', 'what happened recently'], ['kubectl top pods', 'CPU and memory'], ['kubectl rollout undo deploy/web', 'go back a version'], ['kubectl get pods -n kube-system', 'another namespace'] ] },
-  { id: 'git', label: 'Git', prompt: 'ops@opslab', hint: 'A pretend Git repository with a few commits.', tries: [
-    ['git status', 'what changed?'], ['git log --oneline', 'history'], ['git add app.py', 'stage a file'], ['git commit -m "Fix cart"', 'save a snapshot'], ['git branch', 'list branches'],
-    ['git switch -c feature/search', 'new branch'], ['git switch main', 'back to main'], ['git merge feature/search', 'join the branch'], ['git push origin main', 'share it'], ['git diff', 'see unstaged changes'] ] },
+  { id: 'git', label: 'Git', prompt: 'ops@shop', hint: 'A pretend repo with two commits, two edited files and a GitHub remote. Edit files with echo "text" > file.', tries: [
+    ['git status', 'what changed, in which area?'], ['git diff', 'unstaged edits'], ['git add app.py', 'stage one file'], ['git diff --staged', 'what will be committed'], ['git commit -m "Raise timeout"', 'save a snapshot'],
+    ['git log --oneline', 'compact history'], ['git log --stat -1', 'files in the last commit'], ['git show HEAD~1', 'open one commit'], ['git blame app.py', 'who changed each line'], ['git commit --amend -m "Raise timeout to 45s"', 'fix the last message'],
+    ['git stash', 'park your edits'], ['git stash pop', 'bring them back'], ['git switch -c feature', 'new branch'], ['git rebase -i HEAD~2', 'reword / squash / drop'], ['git reset --soft HEAD~1', 'undo a commit, keep changes'],
+    ['git fetch', 'download teammates\' work'], ['git pull --rebase', 'get it and replay yours on top'], ['git push', 'upload'], ['git log --oneline --graph --all', 'every branch'], ['git reflog', 'everywhere HEAD has been'] ] },
   { id: 'tf', label: 'Terraform', prompt: 'ops@opslab', hint: 'A pretend Terraform project that builds a VPC and an S3 bucket.', tries: [
     ['terraform init', 'download providers'], ['terraform fmt', 'tidy the code'], ['terraform validate', 'check syntax'], ['terraform plan', 'preview changes'], ['terraform apply', 'make it real'],
     ['terraform state list', 'what Terraform manages'], ['terraform output', 'show outputs'], ['terraform plan', 'plan again: no changes'], ['terraform destroy', 'remove everything'] ] },
@@ -88,6 +91,9 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
   const repo = useRef({ branch: 'main', branches: ['main'], staged: [] as string[], modified: ['app.py', 'README.md'], log: { main: ['7b3d0a1 Add cart', 'c1e2f90 Initial commit'] } as Record<string, string[]>, ahead: 0 });
   const tf = useRef({ init: false, applied: false });
   const world = useRef(newWorld());
+  const gitRef = useRef<ReturnType<typeof makeGit> | null>(null);
+  if (!gitRef.current) gitRef.current = makeGit();
+  const gitSim = gitRef as { current: ReturnType<typeof makeGit> };
   const endRef = useRef<HTMLDivElement>(null);
   const inRef = useRef<HTMLInputElement>(null);
 
@@ -312,6 +318,7 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
     let res: Res = { out: '', why: '' };
     const finish = (r: Res) => { if (silent) return; setLines((L) => ({ ...L, [mode]: [...L[mode], { t: 'in', s: cmd }, ...(r.out ? [{ t: r.err ? 'err' : 'out', s: r.out } as Line] : [])] })); setWhy(r.why); };
     if (mode === 'linux' && lx.sys.vi) { finish(lx.viInput(raw)); return; }
+    const gitMode = mode === 'git';
     const tok0 = (c: string) => (c.match(/"[^"]*"|'[^']*'|\S+/g) || []).map((x) => x.replace(/^(["'])(.*)\1$/, '$2'));
     const tok = (c: string) => mode === 'linux' ? lx.expand(tok0(c)) : tok0(c);
     let line = mode === 'linux' ? cmd.replace(/'[^']*'|\$\{?\w+\}?/g, (m0) => (m0.startsWith("'") ? m0 : lx.expandVars(m0))) : cmd;
@@ -323,7 +330,9 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
       const prev = lx.file(redir.file) ?? ''; lx.write(redir.file, redir.app ? prev : '');
       finish({ out: '', why: `On a real server, "cat ${redir.app ? '>>' : '>'} ${redir.file}" waits for you to type lines, then Ctrl+D saves them ${redir.app ? 'at the END of the file (>> appends)' : 'into the file, REPLACING anything that was there (> overwrites)'}. Here it ${redir.app ? 'left' : 'created/emptied'} ${redir.file}. Try: echo "hello" ${redir.app ? '>>' : '>'} ${redir.file}` }); return;
     }
-    if (segs.length > 1) {
+    if (gitMode) {
+      res = gitSim.current.exec(cmd);
+    } else if (segs.length > 1) {
       let data: string | undefined; const whys: string[] = [];
       for (const sg of segs) { const [h2, ...r2] = tok(sg); res = linux(h2, r2, data); if (res.err) break; data = res.out; whys.push(h2); }
       if (!res.err) res = { out: res.out, why: `A pipe (|) sends the output of each command into the next: ${whys.join(' → ')}. Small tools, chained.` };
@@ -355,7 +364,7 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
 
   const m = MODES.find((x) => x.id === mode)!;
   runRef.current = run;
-  const prompt = mode === 'linux' ? (lx.sys.vi ? (lx.sys.vi.mode === 'insert' ? '-- INSERT --' : 'vi:') : `${lx.sys.root ? 'root' : lx.sys.user}@${lx.sys.remote || lx.sys.host}:${cwd.current.replace(lx.sys.root ? '/root' : `/home/${lx.sys.user}`, '~')}${lx.sys.root ? '#' : '$'}`) : `${m.prompt}:~$`;
+  const prompt = mode === 'git' ? gitSim.current.prompt() + ' $' : mode === 'linux' ? (lx.sys.vi ? (lx.sys.vi.mode === 'insert' ? '-- INSERT --' : 'vi:') : `${lx.sys.root ? 'root' : lx.sys.user}@${lx.sys.remote || lx.sys.host}:${cwd.current.replace(lx.sys.root ? '/root' : `/home/${lx.sys.user}`, '~')}${lx.sys.root ? '#' : '$'}`) : `${m.prompt}:~$`;
   const fill = (c: string) => {
     if (c.includes('<')) { const p = pods.current[0]?.name ?? ''; c = c.replace('<name>', p).replace('<pod>', p); }
     run(c); inRef.current?.focus();
@@ -413,7 +422,7 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
             <div className="tries">
               {m.tries.map(([c, d]) => <button key={c} onClick={() => fill(c)}><code>{c}</code><small>{d}</small></button>)}
             </div></>}
-            <button className="btn" style={{ marginTop: 12, width: '100%' }} onClick={() => { fs.current = initFS(); cwd.current = '/home/ops'; ctrs.current = []; pods.current = [0, 1, 2].map(() => ({ name: pname(), ready: true })); repo.current = { branch: 'main', branches: ['main'], staged: [], modified: ['app.py', 'README.md'], log: { main: ['7b3d0a1 Add cart', 'c1e2f90 Initial commit'] }, ahead: 0 }; tf.current = { init: false, applied: false }; world.current = newWorld(); lxRef.current = mkLx(); setLines(EMPTY()); setStep(0); setShowHint(false); setWhy('Everything was reset to the starting state.'); }}>{lab ? 'Restart lab' : 'Reset playground'}</button>
+            <button className="btn" style={{ marginTop: 12, width: '100%' }} onClick={() => { fs.current = initFS(); cwd.current = '/home/ops'; ctrs.current = []; pods.current = [0, 1, 2].map(() => ({ name: pname(), ready: true })); repo.current = { branch: 'main', branches: ['main'], staged: [], modified: ['app.py', 'README.md'], log: { main: ['7b3d0a1 Add cart', 'c1e2f90 Initial commit'] }, ahead: 0 }; tf.current = { init: false, applied: false }; world.current = newWorld(); lxRef.current = mkLx(); gitSim.current = makeGit(); setLines(EMPTY()); setStep(0); setShowHint(false); setWhy('Everything was reset to the starting state.'); }}>{lab ? 'Restart lab' : 'Reset playground'}</button>
           </aside>
         </div>
       </div>
