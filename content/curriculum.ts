@@ -22,6 +22,11 @@ import { gitHistory } from './lessons/git-history';
 import { gitFix } from './lessons/git-fix';
 import { gitGithub } from './lessons/git-github';
 import { devopsToolchain } from './lessons/devops-toolchain';
+import { mavenBuild } from './lessons/maven-build';
+import { jenkinsBasics } from './lessons/jenkins-basics';
+import { jenkinsAgents } from './lessons/jenkins-agents';
+import { jenkinsPipeline } from './lessons/jenkins-pipeline';
+import { sonarNexusTomcat } from './lessons/sonar-nexus-tomcat';
 import { linuxIntro } from './lessons/linux-intro';
 import { firstHour } from './lessons/first-hour';
 import { viEditor } from './lessons/vi-editor';
@@ -112,6 +117,11 @@ export const TRACKS: Track[] = [
   { id: 'cicd', name: 'CI/CD', blurb: 'From git push to production, automatically.', color: '#7c2d92', tint: ['#f7ecfa', '#22102a'], lessons: [
     devopsToolchain,
     pipeline,
+    mavenBuild,
+    jenkinsBasics,
+    jenkinsAgents,
+    jenkinsPipeline,
+    sonarNexusTomcat,
     githubActions,
     deployStrategies,
     gitops,
