@@ -98,7 +98,7 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
   const inRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'nearest' }); }, [lines, mode]);
-  useEffect(() => { if (lab) return; try { const sp = new URLSearchParams(window.location.search); const q = sp.get('run'); (sp.get('setup') || '').split('\n').filter(Boolean).forEach((c) => runRef.current?.(c, true)); if (q) { setMode('linux'); setInput(q); setWhy('Press Enter to run "' + q + '". The panel will explain what happened.'); setTimeout(() => inRef.current?.focus(), 50); } } catch {} }, [lab]);
+  useEffect(() => { if (lab) return; try { const sp = new URLSearchParams(window.location.search); const q = sp.get('run'); const md = sp.get('mode') === 'git' ? 'git' : 'linux'; (sp.get('setup') || '').split('\n').filter(Boolean).forEach((c) => (md === 'git' ? gitSim.current.exec(c) : runRef.current?.(c, true))); if (q) { setMode(md); setInput(q); setWhy('Press Enter to run "' + q + '". The panel will explain what happened.'); setTimeout(() => inRef.current?.focus(), 50); } } catch {} }, [lab]);
   useEffect(() => {
   const m = MODES.find((x) => x.id === mode)!;
     if (!lines[mode].length) setLines((L) => ({ ...L, [mode]: [{ t: 'note', s: `${m.hint} Type "help" for commands.` }] }));

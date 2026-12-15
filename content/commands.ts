@@ -1,6 +1,6 @@
 // Linux command reference: what each command does, why you use it, an example, and a tip.
 export type Cmd = { c: string; what: string; ex: string; tip?: string; setup?: string[] };
-export type CmdGroup = { id: string; name: string; intro: string; cmds: Cmd[] };
+export type CmdGroup = { id: string; name: string; intro: string; cmds: Cmd[]; topic?: 'linux' | 'git' };
 
 export const COMMAND_GROUPS: CmdGroup[] = [
   { id: 'basics', name: 'Basics & navigation', intro: 'Find out where you are, what is around you, and move through the single directory tree that starts at /.', cmds: [
@@ -97,5 +97,47 @@ export const COMMAND_GROUPS: CmdGroup[] = [
     { c: 'ip a / ifconfig', what: 'Network interfaces and IP addresses. ifconfig needs the net-tools package; ip a is the modern equivalent.', ex: 'ip a' },
     { c: 'ss -tlnp / netstat', what: 'Lists listening ports and which program owns each.', ex: 'ss -tlnp' },
     { c: 'dig / nslookup', what: 'Looks up a name in DNS and shows the IP it resolves to.', ex: 'dig api.shop.local' },
+  ] },
+
+  { id: 'git-start', topic: 'git', name: 'Start & save', intro: 'Create a repository, tell Git who you are, and save snapshots through the staging area.', cmds: [
+    { c: 'git init', what: 'Turns the current folder into a repository by creating the hidden .git folder. Your files start as untracked.', ex: 'git init' },
+    { c: 'git config', what: 'Sets your identity once with --global: user.name and user.email are written into every commit. --list shows all settings.', ex: 'git config --global user.name "Your Name"' },
+    { c: 'git status', what: 'Shows which area each change is in: not staged, staged (to be committed) or untracked. Run it whenever you are unsure.', ex: 'git status' },
+    { c: 'git add', what: 'Stages changes for the next commit: a file, a pattern like python*, or everything with . or -A.', ex: 'git add app.py', tip: 'Stage related changes together so each commit does one thing.' },
+    { c: 'git commit', what: 'Saves everything staged as one snapshot with a message. -am also stages already-tracked modified files (not new ones).', ex: 'git commit -m "Raise timeout"', setup: ['git add app.py'] },
+  ] },
+  { id: 'git-history', topic: 'git', name: 'History & differences', intro: 'Find out what changed, when, by whom and why.', cmds: [
+    { c: 'git log', what: 'Lists commits, newest first. --oneline compact, -2 last two, --stat files changed, -p full changes, --author=NAME filter, --graph --all draws branches.', ex: 'git log --oneline' },
+    { c: 'git show', what: 'Opens one commit: author, date, message and exact changes. HEAD is the latest, HEAD~1 the one before.', ex: 'git show HEAD~1' },
+    { c: 'git diff', what: 'Plain: edits not yet staged. --staged: what the next commit will contain. HEAD: everything since the last commit.', ex: 'git diff --staged', setup: ['git add app.py'] },
+    { c: 'git blame', what: 'For each line of a file, the last commit and author that changed it. Then git show that commit to read why.', ex: 'git blame app.py' },
+    { c: 'git shortlog', what: 'Groups commits by author; -sn shows just the counts.', ex: 'git shortlog -sn' },
+    { c: 'git reflog', what: 'Every place HEAD has been, including commits no branch points to any more. Your safety net after a bad reset.', ex: 'git reflog' },
+  ] },
+  { id: 'git-fix', topic: 'git', name: 'Fix & undo', intro: 'Correct mistakes. The golden rule: rewrite (amend, rebase, reset) only commits you have not pushed; revert shared ones.', cmds: [
+    { c: 'git restore', what: 'Throws away uncommitted edits to a file. --staged only unstages it and keeps the edits.', ex: 'git restore --staged app.py', setup: ['git add app.py'] },
+    { c: 'git rm --cached', what: 'Stops tracking a file but leaves it on disk. Pair it with .gitignore for files like .env.', ex: 'git rm --cached README.md' },
+    { c: 'git commit --amend', what: 'Replaces the last commit: new message (-m), add forgotten staged files (--no-edit), or fix the author (--reset-author).', ex: 'git commit --amend -m "Better message"', tip: 'Only before pushing: the commit gets a new ID.' },
+    { c: 'git rebase -i', what: 'Rewrites the last N commits: reword, squash (combine), drop or reorder. Here type e.g. "squash 2" then :wq.', ex: 'git rebase -i HEAD~2', setup: ['git commit -am "wip"', 'echo "more" >> notes.md', 'git add notes.md', 'git commit -m "wip 2"'] },
+    { c: 'git reset', what: 'Moves the branch back. --soft keeps the changes staged, default keeps them as edits, --hard deletes them.', ex: 'git reset --soft HEAD~1', setup: ['git commit -am "Oops"'] },
+    { c: 'git revert', what: 'Adds a new commit that undoes an old one. The safe undo for anything already pushed.', ex: 'git revert HEAD' },
+    { c: 'git stash', what: 'Shelves uncommitted changes so you can switch tasks. pop restores and removes, apply restores and keeps, list/drop/clear manage them.', ex: 'git stash' },
+    { c: 'git clean', what: 'Deletes untracked files. -n previews, -f actually deletes. They were never committed, so they are gone for good.', ex: 'git clean -n', setup: ['touch junk.txt'] },
+  ] },
+  { id: 'git-branch', topic: 'git', name: 'Branches & merging', intro: 'Work in parallel on short-lived branches, then bring the work together.', cmds: [
+    { c: 'git branch', what: 'Lists branches (* = current). NAME creates one, -m renames, -d deletes a merged one, -a includes remote branches.', ex: 'git branch' },
+    { c: 'git switch / checkout', what: 'Moves to another branch. switch -c (or checkout -b) creates and switches. checkout COMMIT -- FILE brings back an old version of a file.', ex: 'git switch -c feature' },
+    { c: 'git merge', what: 'Brings another branch into the current one: fast-forward if possible, otherwise a merge commit. Conflicts: edit the file, git add, git commit.', ex: 'git merge feature', setup: ['git switch -c feature', 'git commit -am "Timeout 45"', 'git switch main'] },
+    { c: 'git rebase', what: 'Replays your commits on top of another branch for a straight history. New IDs, so only for your own unpushed work.', ex: 'git rebase main', setup: ['git switch -c feature', 'git commit -am "Timeout 45"'] },
+    { c: 'git cherry-pick', what: 'Copies one commit onto the current branch, e.g. a hotfix onto a release branch.', ex: 'git cherry-pick feature', setup: ['git switch -c feature', 'git commit -am "Hotfix"', 'git switch main'] },
+    { c: 'git tag', what: 'Marks a release. -a makes an annotated tag with a message. Push them with git push --tags.', ex: 'git tag -a v1.0.0 -m "First release"' },
+  ] },
+  { id: 'git-remote', topic: 'git', name: 'GitHub & remotes', intro: 'Share work through a remote such as GitHub, and stay in sync with your team.', cmds: [
+    { c: 'git remote', what: 'Links your repo to copies elsewhere. add origin URL connects GitHub, -v lists them.', ex: 'git remote -v' },
+    { c: 'git push', what: 'Uploads commits. The first push of a branch uses -u origin BRANCH to set its upstream. Rejected? Pull first; never force over teammates.', ex: 'git push', setup: ['git commit -am "Raise timeout"', 'git pull --rebase'], tip: 'If you must overwrite your own branch, use --force-with-lease, not --force.' },
+    { c: 'git fetch', what: 'Downloads new commits from the remote without changing your files. Inspect with git log main..origin/main.', ex: 'git fetch' },
+    { c: 'git pull', what: 'fetch + merge in one step. --rebase replays your local commits on top instead, keeping history straight.', ex: 'git pull --rebase' },
+    { c: 'git clone', what: 'Copies a whole repository with all its history and sets origin.', ex: 'git clone git@github.com:team/shop.git' },
+    { c: 'credentials', what: 'GitHub needs an SSH key or a personal access token, not your password. credential.helper cache keeps a token in memory for 15 minutes; store writes it in plain text, so avoid it.', ex: 'git config --global credential.helper cache', tip: 'Give tokens the least access and a short expiry; never paste them into chats.' },
   ] },
 ];

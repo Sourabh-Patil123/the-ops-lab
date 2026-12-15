@@ -15,7 +15,7 @@ export function makeGit() {
     branches: {} as Record<string, string | null>,
     head: 'main', detached: null as string | null,
     work: {} as Tree, index: {} as Tree,
-    stash: [] as { work: Tree; index: Tree; msg: string }[],
+    stash: [] as { work: Tree; index: Tree; base: Tree; msg: string }[],
     tags: {} as Record<string, string>,
     reflog: [] as string[],
     name: 'Sourabh Patil', email: 'you@example.com',
@@ -264,9 +264,9 @@ export function makeGit() {
       case 'reflog': return { out: st.reflog.slice(0, 12).join('\n'), why: 'reflog records every place HEAD has been, even commits no branch points to any more. After a bad reset --hard, find the old ID here and git reset --hard <id>.' };
       case 'stash': {
         const op = plain[0] ?? 'push';
-        if (op === 'push' || op === 'save') { if (!dirty()) return { out: 'No local changes to save', why: 'Nothing to stash.' }; st.stash.unshift({ work: { ...st.work }, index: { ...st.index }, msg: `WIP on ${st.head}: ${headId()} ${st.commits[headId()!]?.msg ?? ''}` }); checkoutTree(headTree()); return { out: `Saved working directory and index state ${st.stash[0].msg}`, why: 'Your uncommitted changes are shelved and the working directory is clean, so you can switch branches. git stash pop brings them back.' }; }
+        if (op === 'push' || op === 'save') { if (!dirty()) return { out: 'No local changes to save', why: 'Nothing to stash.' }; st.stash.unshift({ work: { ...st.work }, index: { ...st.index }, base: { ...headTree() }, msg: `WIP on ${st.head}: ${headId()} ${st.commits[headId()!]?.msg ?? ''}` }); checkoutTree(headTree()); return { out: `Saved working directory and index state ${st.stash[0].msg}`, why: 'Your uncommitted changes are shelved and the working directory is clean, so you can switch branches. git stash pop brings them back.' }; }
         if (op === 'list') return { out: st.stash.map((s, i) => `stash@{${i}}: ${s.msg}`).join('\n'), why: st.stash.length ? 'Newest first.' : 'The stash is empty.' };
-        if (op === 'pop' || op === 'apply') { const s = st.stash[0]; if (!s) return { out: 'No stash entries found.', err: true, why: 'Stash something first.' }; st.work = { ...s.work }; st.index = { ...s.index }; if (op === 'pop') st.stash.shift(); return { out: `${status().out}${op === 'pop' ? '\nDropped refs/stash@{0}' : ''}`, why: op === 'pop' ? 'pop restored the changes AND removed them from the stash.' : 'apply restored the changes but kept a copy in the stash (drop it later).' }; }
+        if (op === 'pop' || op === 'apply') { const s = st.stash[0]; if (!s) return { out: 'No stash entries found.', err: true, why: 'Stash something first.' }; Object.keys({ ...s.work, ...s.base }).forEach((f) => { if (s.work[f] !== s.base[f]) { if (s.work[f] === undefined) delete st.work[f]; else st.work[f] = s.work[f]; } }); Object.keys({ ...s.index, ...s.base }).forEach((f) => { if (s.index[f] !== s.base[f]) { if (s.index[f] === undefined) delete st.index[f]; else st.index[f] = s.index[f]; } }); if (op === 'pop') st.stash.shift(); return { out: `${status().out}${op === 'pop' ? '\nDropped refs/stash@{0}' : ''}`, why: op === 'pop' ? 'pop restored the changes AND removed them from the stash.' : 'apply restored the changes but kept a copy in the stash (drop it later).' }; }
         if (op === 'drop') { if (!st.stash.length) return { out: 'No stash entries found.', err: true, why: '' }; st.stash.shift(); return { out: 'Dropped refs/stash@{0}', why: 'Deleted the newest stash.' }; }
         if (op === 'clear') { st.stash = []; return { out: '', why: 'Deleted every stash. There is no undo.' }; }
         return { out: 'usage: git stash [push|list|pop|apply|drop|clear]', err: true, why: '' };
