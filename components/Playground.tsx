@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Header from './Header';
 import type { Lab } from '@/content/labs';
+import { makeLinux, LINUX_HELP } from './sim-linux';
 import { newWorld, net, NET_CMDS, NET_HELP, ci, CI_CMDS, CI_HELP, aws, AWS_HELP, obs, OBS_CMDS, OBS_HELP } from './sim-extra';
 
 type Mode = 'linux' | 'docker' | 'k8s' | 'git' | 'tf' | 'net' | 'ci' | 'aws' | 'obs';
@@ -14,6 +15,11 @@ type FS = Record<string, string | null>; // path -> file content, null = directo
 const initFS = (): FS => ({
   '/': null, '/home': null, '/home/ops': null, '/home/ops/app': null, '/etc': null, '/var': null, '/var/log': null,
   '/home/ops/notes.txt': 'Remember: set -euo pipefail\n',
+  '/home/ops/.bashrc': '# ~/.bashrc: runs every time you log in\nalias ll=\'ls -la\'\n',
+  '/home/ops/.bash_history': '', '/root': null, '/tmp': null, '/usr': null, '/usr/lib': null, '/usr/lib/jvm': null, '/usr/lib/jvm/java-11-openjdk': null, '/usr/lib/jvm/java-17-openjdk': null,
+  '/etc/os-release': 'NAME="Red Hat Enterprise Linux"\nVERSION="9.4 (Plow)"\nID="rhel"\nID_LIKE="fedora"\nPRETTY_NAME="Red Hat Enterprise Linux 9.4 (Plow)"\n',
+  '/etc/ssh': null, '/etc/ssh/sshd_config': '# /etc/ssh/sshd_config (server side of SSH)\nPort 22\nPermitRootLogin no\nPasswordAuthentication no\nPubkeyAuthentication yes\n',
+  '/var/log/messages': 'Dec 15 10:41:02 opslab systemd[1]: Started Session 4 of User ops.\nDec 15 10:41:40 opslab sshd[812]: Accepted publickey for ops from 203.0.113.7\nDec 15 10:42:01 opslab kernel: xvda1: disk usage 73%\n',
   '/home/ops/app/app.py': 'print("hello from the ops lab")\n',
   '/home/ops/app/Dockerfile': 'FROM python:3.12-slim\nCOPY app.py .\nCMD ["python","app.py"]\n',
   '/etc/hostname': 'opslab\n',
@@ -28,7 +34,10 @@ const MODES: { id: Mode; label: string; prompt: string; hint: string; tries: [st
   { id: 'linux', label: 'Linux', prompt: 'ops@opslab', hint: 'A Linux shell with a small pretend filesystem.', tries: [
     ['pwd', 'where am I?'], ['ls -l', 'list files with details'], ['cat notes.txt', 'print a file'], ['cd app', 'move into a folder'],
     ['cat /var/log/app.log', 'read a log'], ['grep ERROR /var/log/app.log', 'search a file'], ['mkdir scripts', 'make a folder'], ['ps', 'running processes'], ['df -h', 'disk space'], ['free -h', 'memory'],
-    ['cat /var/log/app.log | grep ERROR | wc -l', 'pipe commands together'], ['tail -n 2 /var/log/app.log', 'last lines of a file'], ['find / -name "*.py"', 'search for files'], ['chmod 755 notes.txt', 'change permissions'] ] },
+    ['cat /var/log/app.log | grep ERROR | wc -l', 'pipe commands together'], ['tail -n 2 /var/log/app.log', 'last lines of a file'], ['find / -name "*.py"', 'search for files'], ['chmod 755 notes.txt', 'change permissions'],
+    ['sudo -i', 'become root (exit to leave)'], ['touch python{1..5}', 'make 5 files at once'], ['echo hello > a.txt', 'write output into a file'], ['echo world >> a.txt', 'append to a file'], ['cat -n a.txt', 'numbered lines'],
+    ['sudo yum install -y nginx', 'install a package'], ['sudo systemctl start nginx', 'start a service'], ['curl localhost', 'test the web server'], ['ps -ef | grep nginx', 'find its processes'],
+    ['export course=DevOps', 'set a variable'], ['echo $course', 'read it back'], ['cat /etc/os-release', 'which Linux is this?'], ['vi notes.md', 'edit with vi (i, esc, :wq)'], ['ssh-keygen', 'make an SSH key pair'] ] },
   { id: 'docker', label: 'Docker', prompt: 'ops@opslab', hint: 'Run and manage pretend containers.', tries: [
     ['docker images', 'images on this machine'], ['docker run -d --name web -p 8080:80 nginx', 'start a container'], ['docker ps', 'running containers'],
     ['docker logs web', 'see its output'], ['docker exec web ls /usr/share/nginx/html', 'run a command inside'], ['docker inspect web', 'low-level details'], ['docker stop web', 'stop it'], ['docker ps -a', 'include stopped ones'], ['docker rm web', 'remove it'],
@@ -86,16 +95,29 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
 
   const abs = (p: string) => {
     if (!p || p === '~') return '/home/ops';
+    p = p.replace(/^~\//, '/home/ops/');
     const base = p.startsWith('/') ? [] : cwd.current.split('/').filter(Boolean);
-    for (const part of p.replace(/^~\//, '/home/ops/').split('/')) {
+    for (const part of p.split('/')) {
       if (!part || part === '.') continue;
       if (part === '..') base.pop(); else base.push(part);
     }
     return '/' + base.join('/');
   };
-  const kids = (dir: string) => Object.keys(fs.current).filter((k) => k !== dir && k.startsWith(dir === '/' ? '/' : dir + '/') && !k.slice(dir === '/' ? 1 : dir.length + 1).includes('/'));
+  const kidsFn = (dir: string) => Object.keys(fs.current).filter((k) => k !== dir && k.startsWith(dir === '/' ? '/' : dir + '/') && !k.slice(dir === '/' ? 1 : dir.length + 1).includes('/'));
 
+  const kids = kidsFn;
+  const mkLx = () => makeLinux({ f: () => fs.current, abs, kids: kidsFn, cwd: () => cwd.current, setCwd: (p) => { cwd.current = p; }, clearHist: () => setHist([]), exec: (c, a2, s2) => linuxRef.current!(c, a2, s2) });
+  const linuxRef = useRef<((c: string, a: string[], s?: string) => Res) | null>(null);
+  const lxRef = useRef<ReturnType<typeof makeLinux> | null>(null);
+  if (!lxRef.current) lxRef.current = mkLx();
+  const lx = lxRef.current;
   const linux = (cmd: string, a: string[], stdin?: string): Res => {
+    const f = fs.current;
+    if (cmd !== 'help') { const r2 = lx.more(cmd, a, stdin); if (r2) return r2; }
+    if (NET_CMDS.includes(cmd)) return net(cmd, a);
+    return linuxBase(cmd, a, stdin);
+  };
+  const linuxBase = (cmd: string, a: string[], stdin?: string): Res => {
     const f = fs.current;
     const src = (fileArg?: string): string | null => { if (fileArg) { const c = f[abs(fileArg)]; return typeof c === 'string' ? c : null; } return stdin ?? null; };
     const nArg = () => { const i = a.indexOf('-n'); return i >= 0 ? +a[i + 1] || 10 : 10; };
@@ -107,7 +129,8 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
       case 'chmod': { const t = a[1] && abs(a[1]); if (!a[0] || !t || !(t in f)) return { out: 'usage: chmod MODE FILE', err: true, why: 'chmod needs a mode like 755 and an existing file.' }; return { out: '', why: `chmod ${a[0]} sets permissions as owner/group/others digits (r=4, w=2, x=1). ${a[0] === '755' ? '755 = owner rwx, others r-x.' : ''}` }; }
       case 'chown': { const t = a[1] && abs(a[1]); if (!a[0] || !t || !(t in f)) return { out: 'usage: chown USER:GROUP FILE', err: true, why: 'chown needs an owner and an existing file.' }; return { out: `chown: changing ownership of '${a[1]}': Operation not permitted`, err: true, why: 'Only root can give files away. On a real server you would run sudo chown.' }; }
       case 'find': { const ni = a.indexOf('-name'); const pat = ni >= 0 ? (a[ni + 1] || '').replace(/["']/g, '') : ''; const base = abs(a[0] && !a[0].startsWith('-') ? a[0] : '.'); const re = new RegExp('^' + pat.replace(/\./g, '\\.').replace(/\*/g, '.*') + '$'); const hits = Object.keys(f).filter((k) => k.startsWith(base === '/' ? '/' : base) && (!pat || re.test(k.split('/').pop()!))).sort(); return { out: hits.join('\n') || '(no matches)', why: 'find walks folders and matches names. find / -name "*.log" -mtime -1 finds logs changed today.' }; }
-      case 'help': return { out: 'pwd  ls [-l]  cd DIR  cat FILE  head/tail [-n N] FILE  wc [-l]  sort  grep WORD [FILE]  find DIR -name PAT\nmkdir DIR  touch FILE  rm FILE  chmod MODE FILE  chown U:G FILE  echo TEXT\nwhoami  id  hostname  uname -a  ps  df -h  free -h  uptime  history  clear\nPipes work:  cat /var/log/app.log | grep ERROR | wc -l', why: 'These are the everyday commands from the Linux track.' };
+      case 'help': return { out: LINUX_HELP, why: 'Every command from the Linux track. Type any of them; the panel on the right explains what happened.' };
+      case 'help-old': return { out: 'pwd  ls [-l]  cd DIR  cat FILE  head/tail [-n N] FILE  wc [-l]  sort  grep WORD [FILE]  find DIR -name PAT\nmkdir DIR  touch FILE  rm FILE  chmod MODE FILE  chown U:G FILE  echo TEXT\nwhoami  id  hostname  uname -a  ps  df -h  free -h  uptime  history  clear\nPipes work:  cat /var/log/app.log | grep ERROR | wc -l', why: 'These are the everyday commands from the Linux track.' };
       case 'pwd': return { out: cwd.current, why: 'pwd prints the working directory: the folder you are in now.' };
       case 'ls': {
         const long = a.includes('-l'); const target = abs(a.find((x) => !x.startsWith('-')) || '.');
@@ -123,6 +146,9 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
         cwd.current = t; return { out: '', why: `cd changes the working folder. You are now in ${t}. "cd .." goes up, "cd ~" goes home.` };
       }
       case 'cat': {
+        const num = a.includes('-n'); a = a.filter((x) => x !== '-n');
+        if (num && a[0] && typeof f[abs(a[0])] === 'string') return { out: (f[abs(a[0])] as string).trimEnd().split('\n').map((l, i) => `${String(i + 1).padStart(6)}  ${l}`).join('\n'), why: 'cat -n numbers every line. Handy when an error message says "line 12".' };
+        if (!a[0] && stdin !== undefined) return { out: stdin.trimEnd(), why: 'cat with piped input just passes it through.' };
         if (!a[0]) return { out: 'cat: missing file', err: true, why: 'cat needs a file name.' };
         const t = abs(a[0]); const c = f[t];
         if (c === undefined) return { out: `cat: ${a[0]}: No such file`, err: true, why: 'That file does not exist here. Check the name with ls.' };
@@ -137,8 +163,10 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
       }
       case 'echo': return { out: a.join(' ').replace(/^["']|["']$/g, ''), why: 'echo prints text. In scripts it is used for messages and to write files with > redirect.' };
       case 'mkdir': case 'touch': {
-        if (!a[0]) return { out: `${cmd}: missing name`, err: true, why: `${cmd} needs a name.` };
-        const t = abs(a[0]); if (t in f) return { out: `${cmd}: ${a[0]}: already exists`, err: true, why: 'Something with that name is already there.' };
+        const names = a.filter((x) => !x.startsWith('-')); const deep = a.includes('-p');
+        if (!names.length) return { out: `${cmd}: missing name`, err: true, why: `${cmd} needs a name.` };
+        if (names.length > 1 || deep) { for (const n of names) { const t = abs(n); if (cmd === 'touch') { if (!(t in f)) f[t] = ''; continue; } const parts = t.split('/').filter(Boolean); for (let i = 1; i <= parts.length; i++) { const pth = '/' + parts.slice(0, i).join('/'); if (!(pth in f)) { if (!deep && i < parts.length) return { out: `mkdir: cannot create directory '${n}': No such file or directory`, err: true, why: 'The parent folder does not exist. mkdir -p creates every missing folder along the path.' }; f[pth] = null; } } } return { out: '', why: cmd === 'touch' ? `touch created ${names.length} empty files at once. The shell expanded {1..5} into five names before touch even ran.` : deep ? 'mkdir -p created the whole path, including any missing parent folders, and does not complain if it already exists.' : `mkdir created ${names.length} folders.` }; }
+        const t = abs(names[0]); if (t in f) return { out: cmd === 'touch' ? '' : `mkdir: cannot create directory '${names[0]}': File exists`, err: cmd !== 'touch', why: cmd === 'touch' ? 'The file already existed, so touch just updated its modified time.' : 'Something with that name is already there.' };
         f[t] = cmd === 'mkdir' ? null : ''; return { out: '', why: cmd === 'mkdir' ? 'mkdir creates a folder. Run ls to see it.' : 'touch creates an empty file (or updates the time on an existing one).' };
       }
       case 'rm': {
@@ -161,6 +189,7 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
     }
   };
 
+  linuxRef.current = linux;
   const docker = (a: string[]): Res => {
     const [sub, ...r] = a; const C = ctrs.current;
     const find = (n?: string) => C.find((c) => c.name === n || c.id.startsWith(n || '#'));
@@ -274,18 +303,29 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
     const cmd = raw.trim(); if (!cmd) return;
     setHist((h) => [...h, cmd]); setHi(-1);
     if (cmd === 'clear') { setLines((L) => ({ ...L, [mode]: [] })); setWhy('clear wipes the screen. Ctrl+L does the same in a real terminal.'); return; }
-    const tok = (c: string) => (c.match(/"[^"]*"|'[^']*'|\S+/g) || []).map((x) => x.replace(/^(["'])(.*)\1$/, '$2'));
-    const segs = cmd.split('|').map((x) => x.trim()).filter(Boolean);
     let res: Res = { out: '', why: '' };
+    const finish = (r: Res) => { setLines((L) => ({ ...L, [mode]: [...L[mode], { t: 'in', s: cmd }, ...(r.out ? [{ t: r.err ? 'err' : 'out', s: r.out } as Line] : [])] })); setWhy(r.why); };
+    if (mode === 'linux' && lx.sys.vi) { finish(lx.viInput(raw)); return; }
+    const tok0 = (c: string) => (c.match(/"[^"]*"|'[^']*'|\S+/g) || []).map((x) => x.replace(/^(["'])(.*)\1$/, '$2'));
+    const tok = (c: string) => mode === 'linux' ? lx.expand(tok0(c)) : tok0(c);
+    let line = mode === 'linux' ? cmd.replace(/'[^']*'|\$\{?\w+\}?/g, (m0) => (m0.startsWith("'") ? m0 : lx.expandVars(m0))) : cmd;
+    if (mode === 'linux') { const al = line.match(/^(\w+)(.*)$/); if (al && lx.sys.aliases[al[1]]) line = lx.sys.aliases[al[1]] + al[2]; }
+    let redir: { app: boolean; file: string } | null = null;
+    if (mode === 'linux') { const rm = line.match(/^(.*?)\s*(>>?)\s*([^\s'"|]+)\s*$/); if (rm && !/^\s*$/.test(rm[1]) && ((rm[1].match(/'/g) || []).length % 2 === 0) && ((rm[1].match(/"/g) || []).length % 2 === 0)) { redir = { app: rm[2] === '>>', file: rm[3] }; line = rm[1]; } }
+    const segs = line.split('|').map((x) => x.trim()).filter(Boolean);
+    if (redir && (line.trim() === 'cat')) {
+      const prev = lx.file(redir.file) ?? ''; lx.write(redir.file, redir.app ? prev : '');
+      finish({ out: '', why: `On a real server, "cat ${redir.app ? '>>' : '>'} ${redir.file}" waits for you to type lines, then Ctrl+D saves them ${redir.app ? 'at the END of the file (>> appends)' : 'into the file, REPLACING anything that was there (> overwrites)'}. Here it ${redir.app ? 'left' : 'created/emptied'} ${redir.file}. Try: echo "hello" ${redir.app ? '>>' : '>'} ${redir.file}` }); return;
+    }
     if (segs.length > 1) {
       let data: string | undefined; const whys: string[] = [];
       for (const sg of segs) { const [h2, ...r2] = tok(sg); res = linux(h2, r2, data); if (res.err) break; data = res.out; whys.push(h2); }
       if (!res.err) res = { out: res.out, why: `A pipe (|) sends the output of each command into the next: ${whys.join(' → ')}. Small tools, chained.` };
     } else {
-      const [head, ...rest] = tok(cmd);
+      const [head, ...rest] = tok(line);
       if (mode === 'ci' && CI_CMDS.includes(head)) res = ci(world.current, head, rest);
       else if (head === 'aws') res = aws(world.current, rest);
-      else if (NET_CMDS.includes(head)) res = net(head, rest);
+      else if (NET_CMDS.includes(head) && mode !== 'linux') res = net(head, rest);
       else if (OBS_CMDS.includes(head)) res = obs(head, cmd.slice(head.length).trim());
       else if (head === 'docker') res = docker(rest);
       else if (head === 'kubectl' || head === 'k') res = k8s(rest);
@@ -294,8 +334,12 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
       else if (head === 'help' && mode !== 'linux') res = ({ docker: () => docker(['help']), k8s: () => k8s(['help']), git: () => git(['help']), tf: () => terraform(['help']), net: () => NET_HELP, ci: () => CI_HELP, aws: () => AWS_HELP, obs: () => OBS_HELP } as Record<string, () => Res>)[mode]();
       else res = linux(head, rest);
     }
-    setLines((L) => ({ ...L, [mode]: [...L[mode], { t: 'in', s: cmd }, ...(res.out ? [{ t: res.err ? 'err' : 'out', s: res.out } as Line] : [])] }));
-    setWhy(res.why);
+    if (redir && !res.err) {
+      const target = abs(redir.file);
+      if (/^\/(etc|usr|root)\//.test(target) && !lx.sys.root) res = { out: `bash: ${redir.file}: Permission denied`, err: true, why: 'The shell opens the file BEFORE the command runs, so sudo echo ... > /etc/file still fails. Become root first (sudo -i), or use: echo "text" | sudo tee -a /etc/file' };
+      else { const prev = lx.file(redir.file) ?? ''; lx.write(redir.file, (redir.app ? prev : '') + (res.out ? res.out.replace(/\n?$/, '\n') : '')); res = { out: '', why: `${redir.app ? '>> APPENDED the output to the end of' : '> wrote the output into'} ${redir.file}${redir.app ? '' : ', REPLACING whatever was in it'}. Nothing printed on screen because the output went into the file instead. ${redir.app ? '' : 'Use >> to add to a file without wiping it.'}`.trim() }; }
+    }
+    finish(res);
     if (lab && step < lab.steps.length && (!res.err || lab.steps[step].allowErr) && lab.steps[step].match.test(cmd)) {
       const n = step + 1; setStep(n); setShowHint(false);
       if (n >= lab.steps.length) { try { const d = JSON.parse(localStorage.getItem('opslab-labs') || '{}'); d[lab.id] = 1; localStorage.setItem('opslab-labs', JSON.stringify(d)); } catch {} }
@@ -303,7 +347,7 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
   };
 
   const m = MODES.find((x) => x.id === mode)!;
-  const prompt = `${m.prompt}:${mode === 'linux' ? cwd.current.replace('/home/ops', '~') : '~'}$`;
+  const prompt = mode === 'linux' ? (lx.sys.vi ? (lx.sys.vi.mode === 'insert' ? '-- INSERT --' : 'vi:') : `${lx.sys.root ? 'root' : lx.sys.user}@${lx.sys.remote || lx.sys.host}:${cwd.current.replace(lx.sys.root ? '/root' : `/home/${lx.sys.user}`, '~')}${lx.sys.root ? '#' : '$'}`) : `${m.prompt}:~$`;
   const fill = (c: string) => {
     if (c.includes('<')) { const p = pods.current[0]?.name ?? ''; c = c.replace('<name>', p).replace('<pod>', p); }
     run(c); inRef.current?.focus();
@@ -361,7 +405,7 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
             <div className="tries">
               {m.tries.map(([c, d]) => <button key={c} onClick={() => fill(c)}><code>{c}</code><small>{d}</small></button>)}
             </div></>}
-            <button className="btn" style={{ marginTop: 12, width: '100%' }} onClick={() => { fs.current = initFS(); cwd.current = '/home/ops'; ctrs.current = []; pods.current = [0, 1, 2].map(() => ({ name: pname(), ready: true })); repo.current = { branch: 'main', branches: ['main'], staged: [], modified: ['app.py', 'README.md'], log: { main: ['7b3d0a1 Add cart', 'c1e2f90 Initial commit'] }, ahead: 0 }; tf.current = { init: false, applied: false }; world.current = newWorld(); setLines(EMPTY()); setStep(0); setShowHint(false); setWhy('Everything was reset to the starting state.'); }}>{lab ? 'Restart lab' : 'Reset playground'}</button>
+            <button className="btn" style={{ marginTop: 12, width: '100%' }} onClick={() => { fs.current = initFS(); cwd.current = '/home/ops'; ctrs.current = []; pods.current = [0, 1, 2].map(() => ({ name: pname(), ready: true })); repo.current = { branch: 'main', branches: ['main'], staged: [], modified: ['app.py', 'README.md'], log: { main: ['7b3d0a1 Add cart', 'c1e2f90 Initial commit'] }, ahead: 0 }; tf.current = { init: false, applied: false }; world.current = newWorld(); lxRef.current = mkLx(); setLines(EMPTY()); setStep(0); setShowHint(false); setWhy('Everything was reset to the starting state.'); }}>{lab ? 'Restart lab' : 'Reset playground'}</button>
           </aside>
         </div>
       </div>
