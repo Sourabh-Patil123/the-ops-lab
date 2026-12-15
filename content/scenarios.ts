@@ -286,4 +286,93 @@ export const SCENARIOS: Scenario[] = [
     prevent: ['Before building the ASG, launch one instance from the AMI and check it behind the target group.', 'Set a health check grace period so new instances have time to boot.', 'Alarm on UnHealthyHostCount and on ASG launch/terminate loops.'],
     lesson: ['aws', 'ec2-s3-iam'],
   },
+  {
+    id: 'mvn-not-found', topic: 'cicd', title: 'The pipeline that worked yesterday', level: 'Beginner', time: '09:40',
+    alert: 'Every build fails at the first Maven stage since a new Jenkins agent was added last night: "mvn: command not found". Builds on the old agent still pass.',
+    stages: [
+      { situation: 'Only some builds fail. What do you check first?', choices: [
+        { label: 'Open the failed build\'s console log and see which agent it ran on', best: true, cost: 2, out: 'Running on agent-linux-3 in /home/jenkins/agent/workspace/shop\n+ mvn compile\n/home/jenkins/agent/workspace/shop@tmp/script.sh: line 1: mvn: command not found', note: 'Every failed build ran on the new agent-linux-3. The passing ones ran on agent-linux-1.' },
+        { label: 'Reinstall Maven on the Jenkins controller', cost: 4, out: 'Maven reinstalled on the controller. Builds still fail.', note: 'Builds run on agents, not the controller. The tools must be on the agent that runs the stage.' },
+        { label: 'Restart Jenkins', cost: 5, out: 'Jenkins restarted, queue lost, same failure.', note: 'Nothing about the agent changed. Read the log first.' },
+      ] },
+      { situation: 'The new agent has the same label "maven" but fails. What do you check on it?', choices: [
+        { label: 'SSH in as the jenkins user: which mvn; java -version', best: true, cost: 2, out: '[jenkins@agent-linux-3 ~]$ which mvn\n/usr/bin/which: no mvn in (/usr/local/bin:/usr/bin)\n[jenkins@agent-linux-3 ~]$ java -version\nopenjdk version "17.0.13"', note: 'Java is there (that is why it connected), but Maven was never installed on this agent.' },
+        { label: 'Remove the label from all agents', cost: 4, out: 'Now no agent matches and builds wait forever in the queue.', note: 'The label is right; the machine behind it is incomplete.' },
+      ] },
+      { situation: 'Maven is missing on agent-linux-3. Best fix?', choices: [
+        { label: 'Install Maven on it (ideally from the same Ansible role or AMI as the other agents)', best: true, cost: 2, out: '$ sudo yum install -y maven\n$ mvn -v\nApache Maven 3.9.9\nRebuild #58 on agent-linux-3: SUCCESS', note: 'Fixed. Building every agent from the same automation stops this happening again.' },
+        { label: 'Hard-code /opt/maven/bin/mvn into the Jenkinsfile', cost: 4, out: 'Works on agent-3, breaks on agents where Maven lives elsewhere.', note: 'Agent paths do not belong in pipelines. Use the Jenkins Tools config or consistent agents.' },
+      ] },
+    ],
+    root: 'A new agent was added with the "maven" label but without Maven installed, so every stage scheduled onto it failed with "mvn: command not found".',
+    fix: 'Installed Maven on the agent and rebuilt; going forward, agents come from one Ansible role or AMI.',
+    prevent: ['Build every agent from the same automation (Ansible role, AMI or container image).', 'Use Jenkins Global Tool Configuration (tools { maven ... }) so the pipeline declares what it needs.', 'Run a smoke job on each new agent before giving it a production label.'],
+    lesson: ['cicd', 'jenkins-agents'],
+  },
+  {
+    id: 'nexus-400', topic: 'cicd', title: 'Nexus refuses the release', level: 'Intermediate', time: '16:20',
+    alert: 'The release pipeline fails at the last stage: "Failed to deploy artifacts: status code: 400, reason phrase: Repository does not allow updating assets: maven-releases". It passed an hour ago.',
+    stages: [
+      { situation: 'Deploy to Nexus fails with HTTP 400. What do you look at first?', choices: [
+        { label: 'The version in pom.xml and what Nexus already has', best: true, cost: 2, out: 'pom.xml: <version>1.4.0</version>\nNexus maven-releases/com/shop/shop/1.4.0/shop-1.4.0.war  (uploaded 15:12)', note: '1.4.0 is already in the release repository. Releases are immutable, so Nexus rejects a second upload of the same version.' },
+        { label: 'Reset the Nexus admin password', cost: 3, out: 'Password reset. Same 400.', note: 'A credentials problem would be 401 Unauthorized, not 400.' },
+        { label: 'Restart Nexus', cost: 4, out: 'Nexus back after 3 minutes. Same 400.', note: 'Nexus is working as designed.' },
+      ] },
+      { situation: 'Version 1.4.0 already exists as a release. What is the right fix?', choices: [
+        { label: 'Bump the version (1.4.1) and run the release again', best: true, cost: 2, out: '<version>1.4.1</version>\n$ mvn deploy\nUploaded to nexus: maven-releases/com/shop/shop/1.4.1/shop-1.4.1.war\nPipeline: SUCCESS', note: 'Every release gets a new, unique version. Day-to-day builds should use -SNAPSHOT, which can be re-uploaded.' },
+        { label: 'Allow redeploy on maven-releases', cost: 5, out: 'Works… and now "1.4.0" on staging and production may be two different files.', note: 'Mutable releases destroy traceability and rollback. Keep releases immutable.' },
+        { label: 'Delete 1.4.0 from Nexus and redeploy', cost: 4, out: 'Works, but production was already running the old 1.4.0.', note: 'Same problem: one version number, two different builds.' },
+      ] },
+    ],
+    root: 'The pipeline re-ran a release with an unchanged <version>1.4.0</version>. The maven-releases repository is immutable and correctly refused to overwrite it (HTTP 400).',
+    fix: 'Bumped the version to 1.4.1 and released again.',
+    prevent: ['Use -SNAPSHOT versions for everyday builds; release versions only when you cut a release.', 'Let the pipeline set the version (e.g. from a git tag or build number).', 'Remember: 401 = wrong credentials, 400 on maven-releases = version already exists.'],
+    lesson: ['cicd', 'sonar-nexus-tomcat'],
+  },
+  {
+    id: 'tomcat-403', topic: 'cicd', title: 'Tomcat says 403 to Jenkins', level: 'Intermediate', time: '12:05',
+    alert: 'The Deploy stage fails: "Cannot invoke Tomcat manager: Server returned HTTP response code: 403 for URL: http://10.0.1.30:8080/manager/text/list". Tomcat was just reinstalled on a new server.',
+    stages: [
+      { situation: 'The manager returns 403 Forbidden. What do you check first?', choices: [
+        { label: 'The deploy user\'s roles in conf/tomcat-users.xml', best: true, cost: 2, out: '<user username="jenkins-deploy" password="…" roles="manager-gui"/>', note: 'manager-gui only allows the HTML pages. The /manager/text API that Jenkins calls needs the manager-script role.' },
+        { label: 'Open port 8080 to 0.0.0.0/0', cost: 4, out: 'Still 403, and the manager is now exposed to the internet.', note: '403 means Tomcat was reached and refused you. It is not a network problem.' },
+        { label: 'Restart Jenkins', cost: 3, out: 'Same 403.', note: 'The refusal comes from Tomcat.' },
+      ] },
+      { situation: 'You change the role to manager-script and restart Tomcat. Still 403. What else blocks it?', choices: [
+        { label: 'webapps/manager/META-INF/context.xml: the RemoteAddrValve allow list', best: true, cost: 2, out: '<Valve className="org.apache.catalina.valves.RemoteAddrValve"\n       allow="127\\.\\d+\\.\\d+\\.\\d+|::1" />', note: 'By default the manager only accepts requests from localhost. The Jenkins server at 10.0.1.10 is refused.' },
+        { label: 'Delete the Valve line entirely', cost: 4, out: 'Deploys work… from anywhere that can reach port 8080.', note: 'Allow the Jenkins IP, do not remove the protection.' },
+      ] },
+      { situation: 'How do you allow Jenkins safely?', choices: [
+        { label: 'Add only the Jenkins server IP to allow, keep 8080 limited in the security group, restart Tomcat', best: true, cost: 2, out: 'allow="127\\.\\d+\\.\\d+\\.\\d+|::1|10\\.0\\.1\\.10"\n$ sudo systemctl restart tomcat\nDeploy stage: Deployed shop.war to http://10.0.1.30:8080/shop  SUCCESS', note: 'Least access: one role, one IP, a strong password stored in Jenkins credentials.' },
+        { label: 'Use the admin user for Jenkins', cost: 3, out: 'Works, with far more power than deploying needs.', note: 'Give automation the smallest role that does the job.' },
+      ] },
+    ],
+    root: 'The new Tomcat had the deploy user with only manager-gui, and the manager app\'s context.xml only accepted localhost, so Jenkins was refused with 403.',
+    fix: 'Gave the deploy user the manager-script role and allowed only the Jenkins server\'s IP in context.xml.',
+    prevent: ['Install Tomcat with the same Ansible role every time, including users and context.xml.', 'Store the Tomcat deploy password in Jenkins credentials.', 'Remember: 401 = bad password, 403 = wrong role or IP not allowed.'],
+    lesson: ['cicd', 'sonar-nexus-tomcat'],
+  },
+  {
+    id: 'ansible-unreachable', topic: 'cicd', title: 'Ansible cannot reach the new servers', level: 'Beginner', time: '18:30',
+    alert: 'The deploy pipeline\'s Ansible stage fails for two new web servers: "web3 | UNREACHABLE! => Failed to connect to the host via ssh: ec2-user@10.0.2.15: Permission denied (publickey)". web1 and web2 are fine.',
+    stages: [
+      { situation: 'Only the new servers fail. First move?', choices: [
+        { label: 'ansible web3 -m ping -vvv from the control node', best: true, cost: 2, out: 'SSH: EXEC ssh -i /var/lib/jenkins/.ssh/ansible_key ec2-user@10.0.2.15\ndebug1: Offering public key: ansible_key\nec2-user@10.0.2.15: Permission denied (publickey).', note: 'The network path works (it got a reply), but the server does not accept the key Ansible offers.' },
+        { label: 'Open all traffic in the security group', cost: 4, out: 'Same error.', note: '"Permission denied" means the connection arrived; it is an authentication problem.' },
+        { label: 'Install an Ansible agent on web3', cost: 3, out: 'There is no Ansible agent to install.', note: 'Ansible is agentless: it only needs SSH and Python on the target.' },
+      ] },
+      { situation: 'The key is refused. What is the likely cause?', choices: [
+        { label: 'The new servers do not have the control node\'s public key in authorized_keys', best: true, cost: 2, out: '[ec2-user@web3 ~]$ cat ~/.ssh/authorized_keys\nssh-ed25519 AAAA…laptop-key   (only the launch key pair)', note: 'web1 and web2 were prepared by hand weeks ago; the new ones were not.' },
+        { label: 'Set a root password and allow root login with passwords', cost: 5, out: 'It works… and every bot on the internet can now try passwords on root.', note: 'Never weaken SSH to make automation work. Fix the key.' },
+      ] },
+      { situation: 'How do you fix it properly?', choices: [
+        { label: 'Add the control node\'s public key at launch (user data or the AMI), then rerun', best: true, cost: 2, out: 'user data: echo "ssh-ed25519 AAAA…ansible" >> /home/ec2-user/.ssh/authorized_keys\n$ ansible web -m ping\nweb1 | SUCCESS  web2 | SUCCESS  web3 | SUCCESS  web4 | SUCCESS', note: 'Every new server is reachable from the start, with keys, as a normal user plus become.' },
+        { label: 'Copy the key by hand once', cost: 3, out: 'Works today; the next new server fails the same way.', note: 'Automate it at launch so it cannot be forgotten.' },
+      ] },
+    ],
+    root: 'The new EC2 instances only trusted their launch key pair. The Ansible control node\'s public key was never added, so SSH refused it and Ansible marked the hosts UNREACHABLE.',
+    fix: 'Added the Ansible public key through user data at launch and reran the playbook.',
+    prevent: ['Put the automation key into the AMI or launch template user data.', 'Use a normal user with become: true; keep root login and password login off.', 'Check new hosts with ansible all -m ping before adding them to the deploy inventory.'],
+    lesson: ['linux', 'ssh-servers'],
+  },
 ];
