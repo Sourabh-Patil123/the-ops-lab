@@ -17,6 +17,14 @@ import { gitops } from './lessons/gitops';
 import { deployStrategies } from './lessons/deploy-strategies';
 import { githubActions } from './lessons/github-actions';
 import { howLinuxWorks } from './lessons/how-linux-works';
+import { linuxIntro } from './lessons/linux-intro';
+import { firstHour } from './lessons/first-hour';
+import { viEditor } from './lessons/vi-editor';
+import { textTools } from './lessons/text-tools';
+import { processesHealth } from './lessons/processes-health';
+import { packagesWeb } from './lessons/packages-web';
+import { envVars } from './lessons/env-vars';
+import { sshServers } from './lessons/ssh-servers';
 import { howContainersWork } from './lessons/how-containers-work';
 import { howK8sWorks } from './lessons/how-k8s-works';
 import { requestJourney } from './lessons/request-journey';
@@ -50,9 +58,17 @@ const soon = (id: string, t: string, min: number, lvl: Lesson['lvl'] = 'Beginner
 // and replacing its soon(...) entry below.
 export const TRACKS: Track[] = [
   { id: 'linux', name: 'Linux', blurb: 'The operating system under everything.', color: '#c2410c', tint: ['#fff1e8', '#2a1608'], lessons: [
+    linuxIntro,
     howLinuxWorks,
-    systemdLesson,
+    firstHour,
+    viEditor,
+    textTools,
     usersPermissions,
+    processesHealth,
+    packagesWeb,
+    systemdLesson,
+    envVars,
+    sshServers,
     bash,
     linuxInterview,
   ] },
