@@ -231,4 +231,59 @@ export const SCENARIOS: Scenario[] = [
     prevent: ['Alert on per-route p99 and SLO burn rate, not averages.', 'Run EXPLAIN checks on critical queries in CI after migrations.', 'Annotate deploys and migrations on Grafana dashboards.'],
     lesson: ['observability', 'logs-traces'],
   },
+  {
+    id: 'https-redirect', topic: 'linux', title: 'The nginx config that broke every page', level: 'Beginner', time: '18:05',
+    alert: 'Users report "This site can\'t be reached" right after you copied a new nginx.conf onto the web servers and restarted nginx. Plain http:// links now jump to https:// and fail.',
+    stages: [
+      { situation: 'The site was fine before the new config. What do you check first?', choices: [
+        { label: 'curl -I http://localhost', best: true, cost: 1, out: 'HTTP/1.1 301 Moved Permanently\nServer: nginx\nLocation: https://shop.example.com/', note: 'nginx answers, but every request is redirected to https://. Now check whether HTTPS actually works.' },
+        { label: 'Reboot the server', cost: 6, out: 'Server back after 4 minutes. Same error.', note: 'The config is the same after a reboot, so the problem is the same too.' },
+        { label: 'yum reinstall -y nginx', cost: 4, out: 'Reinstalled. Your custom nginx.conf is still in place. Same error.', note: 'Reinstalling does not replace your config file. Look at what nginx is actually doing.' },
+      ] },
+      { situation: 'Everything is redirected to https://. Does HTTPS work?', choices: [
+        { label: 'curl -I https://localhost', best: true, cost: 1, out: 'curl: (7) Failed to connect to localhost port 443: Connection refused', note: 'Nothing is listening on 443. There is no certificate or HTTPS server block, so the redirect sends everyone to a dead end.' },
+        { label: 'Open port 443 in the security group', cost: 3, out: 'Port 443 open. Still "Connection refused".', note: 'Opening the firewall does not help when no program is listening on 443.' },
+      ] },
+      { situation: 'The new config redirects to HTTPS, but HTTPS is not set up. What is the right fix now?', choices: [
+        { label: 'Remove the redirect block, then nginx -t and reload', best: true, cost: 2, out: '$ sudo vi /etc/nginx/nginx.conf   (delete: return 301 https://$host$request_uri;)\n$ sudo nginx -t\nsyntax is ok\n$ sudo systemctl reload nginx\n$ curl -I http://localhost\nHTTP/1.1 200 OK', note: 'The site works over HTTP again. Add the redirect back only after a certificate is installed and https:// works.' },
+        { label: 'Restore nginx.conf.bak', cost: 2, out: '$ sudo cp nginx.conf.bak nginx.conf && sudo systemctl reload nginx\nHTTP/1.1 200 OK', note: 'Also fine: that is exactly why you back up before editing. Then fix the new config properly.' },
+        { label: 'Edit and restart without testing', cost: 5, out: 'Job for nginx.service failed: a missing } from your edit. Site fully down.', note: 'Always run nginx -t before restarting or reloading.' },
+      ] },
+      { situation: 'HTTP works again. How do you add HTTPS properly?', choices: [
+        { label: 'Get a certificate, add a 443 server block, test, then add the redirect', best: true, cost: 2, out: '1. Certificate: ACM on the load balancer, or certbot on the server\n2. server { listen 443 ssl; ssl_certificate ... }\n3. curl -I https://shop.example.com  → 200\n4. Only now: redirect http → https', note: 'Order matters: HTTPS first, redirect last. On AWS the easiest path is an ACM certificate on the load balancer.' },
+        { label: 'Add the redirect back and hope', cost: 6, out: 'Site broken again.', note: 'Nothing changed, so the result does not change.' },
+      ] },
+    ],
+    root: 'The copied nginx.conf contained an HTTP-to-HTTPS redirect (return 301 https://...), but the server had no certificate and nothing listening on port 443, so every visitor was redirected to a page that could not load.',
+    fix: 'Removed the redirect (or restored the .bak), tested with nginx -t and reloaded. HTTPS will be added before the redirect returns.',
+    prevent: ['Back up configs before editing (cp nginx.conf nginx.conf.bak).', 'Run nginx -t before every restart or reload.', 'Only redirect to HTTPS after https:// works end to end.'],
+    lesson: ['linux', 'packages-web'],
+  },
+  {
+    id: 'asg-unhealthy', topic: 'aws', title: 'Auto scaling keeps replacing new servers', level: 'Intermediate', time: '20:40',
+    alert: 'You built the app tier: AMI → launch template → Auto Scaling group (app subnets 1 and 2) behind the internal load balancer, scaling at 70% CPU. The group launches instances, marks them unhealthy and terminates them, again and again. The site returns 503.',
+    stages: [
+      { situation: 'Instances launch and then get terminated. Where do you look first?', choices: [
+        { label: 'ASG → Activity history', best: true, cost: 2, out: 'Terminating EC2 instance i-0c3…: an Elastic Load Balancing health check failed.\nLaunching a new EC2 instance: i-0d9…', note: 'The ASG replaces instances because the LOAD BALANCER says they are unhealthy, not because EC2 failed.' },
+        { label: 'Raise the max capacity to 10', cost: 4, out: 'Now 10 instances get launched and terminated in a loop. Bill going up.', note: 'More copies of a broken server is still broken.' },
+        { label: 'Delete and recreate the ASG', cost: 6, out: 'Same loop with the new group.', note: 'The group is doing its job. Find out why the health check fails.' },
+      ] },
+      { situation: 'The load balancer health check fails. What do you check?', choices: [
+        { label: 'Target group → Targets → health status reason', best: true, cost: 2, out: 'i-0d9…  unhealthy  Health checks failed: Request timed out', note: '"Timed out" (not a 404) means the check never reached the app: a network or security group problem, or the app is not running.' },
+        { label: 'Check CloudWatch CPU', cost: 2, out: 'CPU 2%.', note: 'CPU is not the issue; the instances barely live long enough to do anything.' },
+      ] },
+      { situation: 'Health checks time out. What is most likely wrong?', choices: [
+        { label: 'Compare the app security group with the load balancer\'s', best: true, cost: 2, out: 'App SG inbound: 22 from bastion-sg\n(no rule for 8080 from the internal LB security group)', note: 'The launch template uses the app security group, which never allowed the load balancer in on the app port.' },
+        { label: 'SSH in and run systemctl status', cost: 3, out: 'app.service active (running), listening on 8080. curl localhost:8080/health → 200', note: 'Useful: the app itself is fine. So the problem is between the load balancer and the instance.' },
+      ] },
+      { situation: 'The app security group does not allow the load balancer. Fix it?', choices: [
+        { label: 'Allow port 8080 from the internal LB\'s security group', best: true, cost: 2, out: 'Targets: healthy, healthy. ASG activity: no more terminations. Site returns 200.', note: 'Reference the LB security group instead of IP ranges: it stays correct when the LB\'s IPs change.' },
+        { label: 'Allow all traffic from 0.0.0.0/0', cost: 4, out: 'Healthy… and the app tier is now open to the whole internet path.', note: 'It works, but private app servers should only accept the load balancer.' },
+      ] },
+    ],
+    root: 'The launch template attached the app security group, which only allowed SSH. The internal load balancer could not reach port 8080, so every health check timed out and the Auto Scaling group kept terminating "unhealthy" instances and launching new ones.',
+    fix: 'Added an inbound rule on the app security group: port 8080 from the internal load balancer\'s security group.',
+    prevent: ['Before building the ASG, launch one instance from the AMI and check it behind the target group.', 'Set a health check grace period so new instances have time to boot.', 'Alarm on UnHealthyHostCount and on ASG launch/terminate loops.'],
+    lesson: ['aws', 'ec2-s3-iam'],
+  },
 ];
