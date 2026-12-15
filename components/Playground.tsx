@@ -23,6 +23,10 @@ const initFS = (): FS => ({
   '/home/ops/app/app.py': 'print("hello from the ops lab")\n',
   '/home/ops/app/Dockerfile': 'FROM python:3.12-slim\nCOPY app.py .\nCMD ["python","app.py"]\n',
   '/etc/hostname': 'opslab\n',
+  '/home/ops/nginx.conf': 'server {\n    listen 8080;\n    root /usr/share/nginx/html;\n}\n', '/home/ops/nginx.conf.bak': 'server {\n    listen 80;\n    root /usr/share/nginx/html;\n}\n',
+  '/home/ops/index.html': '<h1>Hello from The Ops Lab</h1>\n', '/home/ops/a.txt': 'hello\n', '/home/ops/python1': '', '/home/ops/python2': '', '/home/ops/old-folder': null, '/home/ops/build': null, '/home/ops/build/app.js': 'console.log(1)\n', '/home/ops/projects': null, '/home/ops/projects/readme.md': '# projects\n',
+  '/home/ops/access.log': '203.0.113.7 GET / 200\n198.51.100.4 GET /cart 200\n203.0.113.7 GET /checkout 500\n',
+  '/home/ops/people.csv': 'id,name,city,team\n1,Asha,Pune,devops\n2,Ravi,Delhi,cloud\n3,Meera,Pune,devops\n4,John,Mumbai,qa\n5,Asha,Pune,devops\n6,Ravi,Delhi,cloud\n7,Kiran,Bengaluru,devops\n8,Sara,Mumbai,cloud\n',
   '/var/log/app.log': '10:41 INFO started\n10:42 ERROR db timeout\n10:42 INFO retry ok\n',
 });
 type Ctr = { id: string; name: string; image: string; status: 'Up' | 'Exited'; ports: string };
@@ -88,8 +92,9 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
   const inRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'nearest' }); }, [lines, mode]);
+  useEffect(() => { if (lab) return; try { const sp = new URLSearchParams(window.location.search); const q = sp.get('run'); (sp.get('setup') || '').split('\n').filter(Boolean).forEach((c) => runRef.current?.(c, true)); if (q) { setMode('linux'); setInput(q); setWhy('Press Enter to run "' + q + '". The panel will explain what happened.'); setTimeout(() => inRef.current?.focus(), 50); } } catch {} }, [lab]);
   useEffect(() => {
-    const m = MODES.find((x) => x.id === mode)!;
+  const m = MODES.find((x) => x.id === mode)!;
     if (!lines[mode].length) setLines((L) => ({ ...L, [mode]: [{ t: 'note', s: `${m.hint} Type "help" for commands.` }] }));
   }, [mode, lines]);
 
@@ -107,6 +112,7 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
 
   const kids = kidsFn;
   const mkLx = () => makeLinux({ f: () => fs.current, abs, kids: kidsFn, cwd: () => cwd.current, setCwd: (p) => { cwd.current = p; }, clearHist: () => setHist([]), exec: (c, a2, s2) => linuxRef.current!(c, a2, s2) });
+  const runRef = useRef<((raw: string, silent?: boolean) => void) | null>(null);
   const linuxRef = useRef<((c: string, a: string[], s?: string) => Res) | null>(null);
   const lxRef = useRef<ReturnType<typeof makeLinux> | null>(null);
   if (!lxRef.current) lxRef.current = mkLx();
@@ -127,7 +133,7 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
       case 'wc': { const c = src(fileOf()); if (c === null) return { out: 'wc: missing file', err: true, why: 'wc needs a file or piped input.' }; const L = c.trimEnd() ? c.trimEnd().split('\n') : []; return { out: a.includes('-l') ? String(L.length) : `${L.length} ${c.split(/\s+/).filter(Boolean).length} ${c.length}`, why: 'wc counts lines, words and bytes. wc -l counts lines only, great at the end of a pipe.' }; }
       case 'sort': { const c = src(fileOf()); if (c === null) return { out: 'sort: missing input', err: true, why: 'sort needs a file or piped input.' }; return { out: c.trimEnd().split('\n').sort().join('\n'), why: 'sort orders lines. sort | uniq -c is a classic way to count repeats.' }; }
       case 'chmod': { const t = a[1] && abs(a[1]); if (!a[0] || !t || !(t in f)) return { out: 'usage: chmod MODE FILE', err: true, why: 'chmod needs a mode like 755 and an existing file.' }; return { out: '', why: `chmod ${a[0]} sets permissions as owner/group/others digits (r=4, w=2, x=1). ${a[0] === '755' ? '755 = owner rwx, others r-x.' : ''}` }; }
-      case 'chown': { const t = a[1] && abs(a[1]); if (!a[0] || !t || !(t in f)) return { out: 'usage: chown USER:GROUP FILE', err: true, why: 'chown needs an owner and an existing file.' }; return { out: `chown: changing ownership of '${a[1]}': Operation not permitted`, err: true, why: 'Only root can give files away. On a real server you would run sudo chown.' }; }
+      case 'chown': { const t = a[1] && abs(a[1]); if (!a[0] || !t || !(t in f)) return { out: 'usage: chown USER:GROUP FILE', err: true, why: 'chown needs an owner and an existing file.' }; if (lx.sys.root) return { out: '', why: `chown ${a[0]} gave ${a[1]} to that owner and group. Only root can give files away, which is why it needs sudo.` }; return { out: `chown: changing ownership of '${a[1]}': Operation not permitted`, err: true, why: 'Only root can give files away. Run it with sudo.' }; }
       case 'find': { const ni = a.indexOf('-name'); const pat = ni >= 0 ? (a[ni + 1] || '').replace(/["']/g, '') : ''; const base = abs(a[0] && !a[0].startsWith('-') ? a[0] : '.'); const re = new RegExp('^' + pat.replace(/\./g, '\\.').replace(/\*/g, '.*') + '$'); const hits = Object.keys(f).filter((k) => k.startsWith(base === '/' ? '/' : base) && (!pat || re.test(k.split('/').pop()!))).sort(); return { out: hits.join('\n') || '(no matches)', why: 'find walks folders and matches names. find / -name "*.log" -mtime -1 finds logs changed today.' }; }
       case 'help': return { out: LINUX_HELP, why: 'Every command from the Linux track. Type any of them; the panel on the right explains what happened.' };
       case 'help-old': return { out: 'pwd  ls [-l]  cd DIR  cat FILE  head/tail [-n N] FILE  wc [-l]  sort  grep WORD [FILE]  find DIR -name PAT\nmkdir DIR  touch FILE  rm FILE  chmod MODE FILE  chown U:G FILE  echo TEXT\nwhoami  id  hostname  uname -a  ps  df -h  free -h  uptime  history  clear\nPipes work:  cat /var/log/app.log | grep ERROR | wc -l', why: 'These are the everyday commands from the Linux track.' };
@@ -299,12 +305,12 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
     }
   };
 
-  const run = (raw: string) => {
+  const run = (raw: string, silent = false) => {
     const cmd = raw.trim(); if (!cmd) return;
-    setHist((h) => [...h, cmd]); setHi(-1);
+    if (!silent) { setHist((h) => [...h, cmd]); setHi(-1); }
     if (cmd === 'clear') { setLines((L) => ({ ...L, [mode]: [] })); setWhy('clear wipes the screen. Ctrl+L does the same in a real terminal.'); return; }
     let res: Res = { out: '', why: '' };
-    const finish = (r: Res) => { setLines((L) => ({ ...L, [mode]: [...L[mode], { t: 'in', s: cmd }, ...(r.out ? [{ t: r.err ? 'err' : 'out', s: r.out } as Line] : [])] })); setWhy(r.why); };
+    const finish = (r: Res) => { if (silent) return; setLines((L) => ({ ...L, [mode]: [...L[mode], { t: 'in', s: cmd }, ...(r.out ? [{ t: r.err ? 'err' : 'out', s: r.out } as Line] : [])] })); setWhy(r.why); };
     if (mode === 'linux' && lx.sys.vi) { finish(lx.viInput(raw)); return; }
     const tok0 = (c: string) => (c.match(/"[^"]*"|'[^']*'|\S+/g) || []).map((x) => x.replace(/^(["'])(.*)\1$/, '$2'));
     const tok = (c: string) => mode === 'linux' ? lx.expand(tok0(c)) : tok0(c);
@@ -340,6 +346,7 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
       else { const prev = lx.file(redir.file) ?? ''; lx.write(redir.file, (redir.app ? prev : '') + (res.out ? res.out.replace(/\n?$/, '\n') : '')); res = { out: '', why: `${redir.app ? '>> APPENDED the output to the end of' : '> wrote the output into'} ${redir.file}${redir.app ? '' : ', REPLACING whatever was in it'}. Nothing printed on screen because the output went into the file instead. ${redir.app ? '' : 'Use >> to add to a file without wiping it.'}`.trim() }; }
     }
     finish(res);
+    if (silent) return;
     if (lab && step < lab.steps.length && (!res.err || lab.steps[step].allowErr) && lab.steps[step].match.test(cmd)) {
       const n = step + 1; setStep(n); setShowHint(false);
       if (n >= lab.steps.length) { try { const d = JSON.parse(localStorage.getItem('opslab-labs') || '{}'); d[lab.id] = 1; localStorage.setItem('opslab-labs', JSON.stringify(d)); } catch {} }
@@ -347,6 +354,7 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
   };
 
   const m = MODES.find((x) => x.id === mode)!;
+  runRef.current = run;
   const prompt = mode === 'linux' ? (lx.sys.vi ? (lx.sys.vi.mode === 'insert' ? '-- INSERT --' : 'vi:') : `${lx.sys.root ? 'root' : lx.sys.user}@${lx.sys.remote || lx.sys.host}:${cwd.current.replace(lx.sys.root ? '/root' : `/home/${lx.sys.user}`, '~')}${lx.sys.root ? '#' : '$'}`) : `${m.prompt}:~$`;
   const fill = (c: string) => {
     if (c.includes('<')) { const p = pods.current[0]?.name ?? ''; c = c.replace('<name>', p).replace('<pod>', p); }

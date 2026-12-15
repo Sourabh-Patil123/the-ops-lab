@@ -326,3 +326,18 @@ b.m-knew{color:#2f9e5b}b.m-shaky{color:#d08a18}b.m-no{color:#c0262c}
 .contact-row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.contact-row span{color:var(--mute);font-size:13px;flex:1;min-width:200px}
 .contact-side{display:grid;gap:10px}.contact-side .panel{padding:14px 16px}.contact-side p{margin:6px 0 0}
 @media(max-width:760px){.contact-grid{grid-template-columns:1fr}}
+
+/* command reference */
+.cref{max-width:1180px}
+.cref-bar{display:grid;gap:10px;margin:8px 0 18px}
+.cref-bar input{font:inherit;border:1px solid var(--line);border-radius:12px;padding:11px 14px;background:var(--card);color:var(--ink);max-width:520px;width:100%}
+.cref-group{margin:26px 0 8px}.cref-group h2{margin:0 0 4px;font-size:20px}.cref-group>.iq-count{margin:0 0 12px}
+.cref-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.cref-card{padding:14px 16px;display:grid;gap:8px;align-content:start}
+.cref-card h3{margin:0;font-size:15px}.cref-card h3 code{color:var(--brand);font-size:15px}
+.cref-card p{margin:0;line-height:1.55;font-size:14.5px}
+.cref-ex{display:flex;gap:8px;align-items:center;justify-content:space-between;background:#0d1222;border-radius:10px;padding:6px 6px 6px 12px}
+.cref-ex code{color:#d6e2ff;font-size:13px;overflow-x:auto;white-space:nowrap}.cref-ex .p{color:#7ee2a8}
+.cref-ex .btn{min-height:32px;padding:5px 10px;font-size:13px;white-space:nowrap;text-decoration:none}
+.cref-tip{color:var(--mute);font-size:13.5px!important}
+@media(max-width:600px){.cref-grid{grid-template-columns:1fr}}

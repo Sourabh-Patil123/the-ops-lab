@@ -44,6 +44,7 @@ Each track runs Beginner → Intermediate → Interview prep. The full lesson li
 - **Done:** Flashcards (decks, flip, missed cards come back, keyboard 1/2/3) and Mock Interview (multi-topic, timer, read aloud, key-point self-check, follow-up, scored report).
 - **Done:** Scenarios: 9 interactive incident stories (one per topic) with real output per move, downtime score, root cause, ideal path and prevention. Stories live in content/scenarios.ts.
 - **Done:** Privacy Policy (/privacy, with a button to delete saved progress), Terms of Use (/terms, Indian law) and Contact (/contact, opens the visitor's email app to admin@theopslab.com), plus a site-wide footer.
+- **Done:** Linux expansion from the class lectures: 8 new lessons (13 total), about 60 new Playground commands, 5 new labs (15 total), 16 more Linux interview questions, and a searchable Linux command reference (/commands, 77 commands with Try it buttons).
 - **Next:** more scenarios per topic; sign-up and accounts (update the Privacy Policy first)
 - **Phase 4:** playground, hands-on labs, certification, team/student dashboards.
 

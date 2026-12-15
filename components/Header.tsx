@@ -13,7 +13,7 @@ export function Logo() {
   );
 }
 
-export default function Header({ onMenu, active = 'learn' }: { onMenu?: () => void; active?: 'learn' | 'playground' | 'labs' | 'interview' | 'certification' | 'none' }) {
+export default function Header({ onMenu, active = 'learn' }: { onMenu?: () => void; active?: 'learn' | 'playground' | 'labs' | 'interview' | 'certification' | 'commands' | 'none' }) {
   return (
     <header>
       <Link href="/" style={{ display: 'flex', gap: 14, alignItems: 'center', color: 'inherit', textDecoration: 'none' }}>
@@ -25,6 +25,7 @@ export default function Header({ onMenu, active = 'learn' }: { onMenu?: () => vo
         <Link href="/playground/" className={active === 'playground' ? 'on' : ''}>Playground</Link>
         <Link href="/labs/" className={active === 'labs' ? 'on' : ''}>Labs</Link>
         <Link href="/interview/" className={active === 'interview' ? 'on' : ''}>Interview Prep</Link>
+        <Link href="/commands/" className={active === 'commands' ? 'on' : ''}>Commands</Link>
         <Link href="/certification/" className={active === 'certification' ? 'on' : ''}>Certification</Link>
       </nav>
       <div className="hdr-r">
