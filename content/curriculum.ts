@@ -17,6 +17,11 @@ import { gitops } from './lessons/gitops';
 import { deployStrategies } from './lessons/deploy-strategies';
 import { githubActions } from './lessons/github-actions';
 import { howLinuxWorks } from './lessons/how-linux-works';
+import { gitBasics } from './lessons/git-basics';
+import { gitHistory } from './lessons/git-history';
+import { gitFix } from './lessons/git-fix';
+import { gitGithub } from './lessons/git-github';
+import { devopsToolchain } from './lessons/devops-toolchain';
 import { linuxIntro } from './lessons/linux-intro';
 import { firstHour } from './lessons/first-hour';
 import { viEditor } from './lessons/vi-editor';
@@ -80,8 +85,12 @@ export const TRACKS: Track[] = [
     netInterview,
   ] },
   { id: 'git', name: 'Git', blurb: 'Version control for code and config.', color: '#b4232a', tint: ['#fdecec', '#2a0c0e'], lessons: [
+    gitBasics,
     gitInternals,
+    gitHistory,
+    gitFix,
     branching,
+    gitGithub,
     pullRequests,
     gitInterview,
   ] },
@@ -101,6 +110,7 @@ export const TRACKS: Track[] = [
     k8sInterview,
   ] },
   { id: 'cicd', name: 'CI/CD', blurb: 'From git push to production, automatically.', color: '#7c2d92', tint: ['#f7ecfa', '#22102a'], lessons: [
+    devopsToolchain,
     pipeline,
     githubActions,
     deployStrategies,
