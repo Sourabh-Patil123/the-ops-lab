@@ -43,6 +43,11 @@ import { envVars } from './lessons/env-vars';
 import { sshServers } from './lessons/ssh-servers';
 import { howContainersWork } from './lessons/how-containers-work';
 import { dockerWhy } from './lessons/docker-why';
+import { k8sCluster } from './lessons/k8s-cluster';
+import { k8sWorkloads } from './lessons/k8s-workloads';
+import { k8sServices } from './lessons/k8s-services';
+import { k8sStorageScale } from './lessons/k8s-storage-scale';
+import { k8sScheduling } from './lessons/k8s-scheduling';
 import { dockerRun } from './lessons/docker-run';
 import { dockerfileLesson } from './lessons/dockerfile';
 import { dockerSwarm } from './lessons/docker-swarm';
@@ -122,8 +127,13 @@ export const TRACKS: Track[] = [
   ] },
   { id: 'kubernetes', name: 'Kubernetes', blurb: 'Run containers at scale.', color: '#4f46e5', tint: ['#eef0ff', '#16163a'], lessons: [
     howK8sWorks,
+    k8sCluster,
+    k8sWorkloads,
     deployments,
+    k8sServices,
     configSecrets,
+    k8sStorageScale,
+    k8sScheduling,
     helm,
     k8sDebug,
     k8sInterview,

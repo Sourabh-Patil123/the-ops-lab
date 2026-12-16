@@ -25,7 +25,7 @@ npm run build      # static site in ./out
 | 2 | Networking | All 5 lessons (complete) |
 | 3 | Git | All 4 lessons (complete) |
 | 4 | Docker | All 9 lessons (complete) |
-| 5 | Kubernetes | All 6 lessons (complete) |
+| 5 | Kubernetes | All 11 lessons (complete) |
 | 6 | CI/CD | All 5 lessons (complete) |
 | 7 | AWS Cloud Basics | All 5 lessons (complete) |
 | 8 | Terraform | All 4 lessons (complete) |
@@ -49,6 +49,7 @@ Each track runs Beginner → Intermediate → Interview prep. The full lesson li
 - **Done:** Git expansion from lectures 65-72: 4 new Git lessons + DevOps tool chain lesson, a full Git simulator in the Playground, 5 new Git labs (20 labs total), 15 more Git interview questions (40), Git tab on the Commands page (31 commands), and 40-question exam pools for every track (360 questions).
 - **Done:** Ansible track from lectures 81-85: 6 lessons (agentless setup with keys + become, ad-hoc modules, playbooks, variables/loops/when/handlers/tags, templates/roles/Galaxy/Vault, and a Jenkins → Ansible → Tomcat project), an Ansible Playground mode (control node managing web1, web2, db1), 3 Ansible labs (23 total), 28 interview questions with 3 auto-checked practicals, a 40-question exam, and an Ansible tab on the Commands page (24 commands). Site total: 68 lessons, 10 tracks.
 - **Done:** Docker stage 1 from lectures 86-91: 4 new Docker lessons (why containers, running containers, Dockerfile build and push, Swarm with a Jenkins deploy). Site total: 72 lessons.
+- **Done:** Kubernetes stage 2 from lectures 92-99: 5 new lessons (first cluster with minikube/kops/namespaces, workloads incl. Jobs/CronJobs/DaemonSets, Services and Ingress, storage/resources/HPA/quotas, scheduling/sidecars/RBAC/Argo CD). Site total: 77 lessons.
 - **Next:** more scenarios per topic; flashcards for commands; sign-up and accounts (update the Privacy Policy first)
 - **Phase 4:** playground, hands-on labs, certification, team/student dashboards.
 
