@@ -1,6 +1,6 @@
 // Linux command reference: what each command does, why you use it, an example, and a tip.
 export type Cmd = { c: string; what: string; ex: string; tip?: string; setup?: string[] };
-export type CmdGroup = { id: string; name: string; intro: string; cmds: Cmd[]; topic?: 'linux' | 'git' };
+export type CmdGroup = { id: string; name: string; intro: string; cmds: Cmd[]; topic?: 'linux' | 'git' | 'ansible' };
 
 export const COMMAND_GROUPS: CmdGroup[] = [
   { id: 'basics', name: 'Basics & navigation', intro: 'Find out where you are, what is around you, and move through the single directory tree that starts at /.', cmds: [
@@ -139,5 +139,37 @@ export const COMMAND_GROUPS: CmdGroup[] = [
     { c: 'git pull', what: 'fetch + merge in one step. --rebase replays your local commits on top instead, keeping history straight.', ex: 'git pull --rebase' },
     { c: 'git clone', what: 'Copies a whole repository with all its history and sets origin.', ex: 'git clone git@github.com:team/shop.git' },
     { c: 'credentials', what: 'GitHub needs an SSH key or a personal access token, not your password. credential.helper cache keeps a token in memory for 15 minutes; store writes it in plain text, so avoid it.', ex: 'git config --global credential.helper cache', tip: 'Give tokens the least access and a short expiry; never paste them into chats.' },
+  ] },
+  { id: 'ans-setup', topic: 'ansible', name: 'Inventory & setup', intro: 'Ansible runs on one control node and reaches servers over SSH. The inventory says which servers, in which groups.', cmds: [
+    { c: 'ansible --version', what: 'Shows the Ansible version, the Python it uses and which ansible.cfg is in effect.', ex: 'ansible --version', tip: 'Check "config file =" first when a setting seems ignored.' },
+    { c: 'cat inventory.ini', what: 'The inventory: groups in [brackets], hosts with connection variables like ansible_host and ansible_user.', ex: 'cat inventory.ini' },
+    { c: 'ansible-inventory --graph', what: 'Shows the groups and hosts Ansible actually sees, as a tree.', ex: 'ansible-inventory --graph' },
+    { c: 'ansible -m ping', what: 'Logs into each host over SSH and runs a tiny Python module. "pong" proves SSH, user, key and Python all work.', ex: 'ansible all -m ping', tip: 'UNREACHABLE + Permission denied (publickey) = wrong user or key, not the network.' },
+  ] },
+  { id: 'ans-adhoc', topic: 'ansible', name: 'Ad-hoc commands', intro: 'One module, many servers, right now: ansible PATTERN -m MODULE -a "ARGS". Anything you repeat belongs in a playbook.', cmds: [
+    { c: 'ansible -a', what: 'Runs a command with the default command module (no shell: no pipes or >).', ex: 'ansible web -a "uptime"' },
+    { c: '-m shell', what: 'Runs through /bin/sh so pipes and redirects work. Always reports changed.', ex: 'ansible web -m shell -a "df -h / | tail -1"' },
+    { c: '-b (become)', what: 'Uses sudo for tasks that need root, while still logging in as a normal user.', ex: 'ansible web -b -m dnf -a "name=htop state=present"', tip: 'Run it twice: CHANGED becomes SUCCESS. That is idempotence.' },
+    { c: '-m service', what: 'Starts, stops, restarts or enables a service. state=started is a desired state, not an action.', ex: 'ansible web -b -m service -a "name=sshd state=started enabled=true"' },
+    { c: '-m copy', what: 'Copies a file from the control node. Unchanged files report changed: false.', ex: 'ansible web -b -m copy -a "src=files/index.html dest=/usr/share/nginx/html/index.html"' },
+    { c: '-m user', what: 'Creates or removes user accounts on every host.', ex: 'ansible all -b -m user -a "name=deploy"', setup: ["sed -i 's/ansible_user=root/ansible_user=ec2-user/' inventory.ini"] },
+    { c: '-m setup', what: 'Gathers facts: OS, IPs, CPUs, memory. filter= narrows the output.', ex: 'ansible web1 -m setup -a "filter=ansible_distribution*"' },
+  ] },
+  { id: 'ans-playbook', topic: 'ansible', name: 'Playbooks', intro: 'Saved, reviewable automation in YAML. Check it, dry-run it, run it, then run it again to prove nothing changes.', cmds: [
+    { c: '--syntax-check', what: 'Parses the YAML and structure without contacting any server.', ex: 'ansible-playbook broken.yml --syntax-check', tip: 'Most errors are indentation: two spaces, never tabs.' },
+    { c: '--check --diff', what: 'A dry run: reports what would change, and the exact lines in files and templates.', ex: 'ansible-playbook web.yml --check --diff' },
+    { c: 'ansible-playbook', what: 'Runs the playbook and ends with a PLAY RECAP of ok, changed, unreachable and failed per host.', ex: 'ansible-playbook web.yml' },
+    { c: '-l / --limit', what: 'Runs against only some hosts, e.g. one server before the whole fleet.', ex: 'ansible-playbook web.yml -l web1' },
+    { c: '--tags / --skip-tags', what: 'Runs only part of a playbook. --list-tags shows the tags.', ex: 'ansible-playbook web.yml --list-tags' },
+    { c: '-e', what: 'Extra variables from the command line. They override every other variable.', ex: 'ansible-playbook web.yml -e http_port=8080 --check --diff' },
+    { c: '--list-hosts', what: 'Shows which servers a run would touch, without touching them.', ex: 'ansible-playbook users.yml --list-hosts' },
+  ] },
+  { id: 'ans-more', topic: 'ansible', name: 'Vault, roles & docs', intro: 'Keep secrets encrypted, organise work into roles, and look up modules offline.', cmds: [
+    { c: 'ansible-vault encrypt', what: 'Encrypts a file that holds secrets so it can be committed safely.', ex: 'ansible-vault encrypt secrets.yml', tip: 'Never commit the vault password. In CI, use --vault-password-file from a credential.' },
+    { c: 'ansible-vault view', what: 'Shows an encrypted file\'s contents in memory; the file on disk stays encrypted.', ex: 'ansible-vault view secrets.yml', setup: ['ansible-vault encrypt secrets.yml'] },
+    { c: '--ask-vault-pass', what: 'Asks for the vault password so a playbook can read encrypted variables.', ex: 'ansible-playbook deploy.yml --ask-vault-pass', setup: ['ansible-vault encrypt secrets.yml'] },
+    { c: 'ansible-galaxy init', what: 'Creates a role skeleton: tasks, handlers, templates, files, vars, defaults, meta.', ex: 'ansible-galaxy init roles/nginx' },
+    { c: 'ansible-galaxy install', what: 'Installs community roles and collections; pin versions in requirements.yml.', ex: 'ansible-galaxy collection install amazon.aws' },
+    { c: 'ansible-doc', what: 'Shows a module\'s options and examples, offline. -l lists modules.', ex: 'ansible-doc service' },
   ] },
 ];

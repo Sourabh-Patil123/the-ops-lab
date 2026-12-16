@@ -4,10 +4,11 @@ import Header from './Header';
 import type { Lab } from '@/content/labs';
 import { makeLinux, LINUX_HELP } from './sim-linux';
 import { makeGit } from './sim-git';
+import { makeAnsible } from './sim-ansible';
 import { newWorld, net, NET_CMDS, NET_HELP, ci, CI_CMDS, CI_HELP, aws, AWS_HELP, obs, OBS_CMDS, OBS_HELP } from './sim-extra';
 
-type Mode = 'linux' | 'docker' | 'k8s' | 'git' | 'tf' | 'net' | 'ci' | 'aws' | 'obs';
-const EMPTY = (): Record<Mode, Line[]> => ({ linux: [], docker: [], k8s: [], git: [], tf: [], net: [], ci: [], aws: [], obs: [] });
+type Mode = 'linux' | 'docker' | 'k8s' | 'git' | 'tf' | 'net' | 'ci' | 'aws' | 'obs' | 'ansible';
+const EMPTY = (): Record<Mode, Line[]> => ({ linux: [], docker: [], k8s: [], git: [], tf: [], net: [], ci: [], aws: [], obs: [], ansible: [] });
 type Line = { t: 'in' | 'out' | 'err' | 'note'; s: string };
 type Res = { out: string; err?: boolean; why: string };
 
@@ -68,6 +69,11 @@ const MODES: { id: Mode; label: string; prompt: string; hint: string; tries: [st
   { id: 'aws', label: 'AWS CLI', prompt: 'ops@laptop', hint: 'A pretend AWS account with two EC2 servers and an S3 bucket.', tries: [
     ['aws sts get-caller-identity', 'who am I?'], ['aws s3 ls', 'list buckets'], ['aws s3 mb s3://ops-backups-2026', 'make a bucket'], ['aws s3 cp backup.tgz s3://ops-backups-2026/db/', 'upload a file'], ['aws s3 ls s3://ops-backups-2026', 'list objects'],
     ['aws ec2 describe-instances', 'list servers'], ['aws ec2 stop-instances --instance-ids i-0f9e8d7c6b5a40321', 'stop the dev server'], ['aws logs tail /ecs/web', 'read logs'] ] },
+  { id: 'ansible', label: 'Ansible', prompt: 'ec2-user@control', hint: 'A pretend Ansible control node managing web1, web2 (Amazon Linux) and db1 (Ubuntu).', tries: [
+    ['cat inventory.ini', 'which servers, which groups'], ['ansible-inventory --graph', 'the groups as a tree'], ['ansible all -m ping', 'can Ansible log in everywhere?'], ["sed -i 's/ansible_user=root/ansible_user=ec2-user/' inventory.ini", 'fix db1: no root login'],
+    ['ansible web -a "uptime"', 'run a command on a group'], ['ansible web -m dnf -a "name=htop state=present"', 'install without -b (fails)'], ['ansible web -b -m dnf -a "name=htop state=present"', 'install with become'], ['ansible web1 -m setup -a "filter=ansible_os*"', 'facts'],
+    ['cat web.yml', 'a playbook'], ['ansible-playbook web.yml --syntax-check', 'check the YAML'], ['ansible-playbook web.yml --check --diff', 'dry run'], ['ansible-playbook web.yml', 'apply it'], ['ansible-playbook web.yml', 'again: changed=0'], ['curl web1', 'test the result'],
+    ['ansible-playbook web.yml -e http_port=8080', 'override a variable'], ['ansible-playbook users.yml', 'when + loop'], ['ansible-playbook broken.yml --syntax-check', 'find the YAML error'], ['ansible-vault encrypt secrets.yml', 'encrypt a secret'], ['ansible-playbook deploy.yml --ask-vault-pass', 'rolling deploy'], ['ansible-galaxy init roles/nginx', 'make a role'] ] },
   { id: 'obs', label: 'Prometheus', prompt: 'promql', hint: 'A pretend Prometheus scraping a shop with three web instances.', tries: [
     ['targets', 'what is scraped'], ['alerts', 'what is firing'], ['query up', 'which targets are up'], ['query up == 0', 'only the down ones'], ['query rate(http_requests_total[5m])', 'requests per second'],
     ['query sum by (status) (rate(http_requests_total[5m]))', 'errors vs OK'], ['query histogram_quantile(0.95, sum by (le, route) (rate(http_request_duration_seconds_bucket[5m])))', 'p95 latency'], ['curl localhost:8000/metrics', 'raw metrics page'] ] },
@@ -94,11 +100,13 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
   const gitRef = useRef<ReturnType<typeof makeGit> | null>(null);
   if (!gitRef.current) gitRef.current = makeGit();
   const gitSim = gitRef as { current: ReturnType<typeof makeGit> };
+  const ansRef = useRef<ReturnType<typeof makeAnsible> | null>(null);
+  if (!ansRef.current) ansRef.current = makeAnsible();
   const endRef = useRef<HTMLDivElement>(null);
   const inRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'nearest' }); }, [lines, mode]);
-  useEffect(() => { if (lab) return; try { const sp = new URLSearchParams(window.location.search); const q = sp.get('run'); const md = sp.get('mode') === 'git' ? 'git' : 'linux'; (sp.get('setup') || '').split('\n').filter(Boolean).forEach((c) => (md === 'git' ? gitSim.current.exec(c) : runRef.current?.(c, true))); if (q) { setMode(md); setInput(q); setWhy('Press Enter to run "' + q + '". The panel will explain what happened.'); setTimeout(() => inRef.current?.focus(), 50); } } catch {} }, [lab]);
+  useEffect(() => { if (lab) return; try { const sp = new URLSearchParams(window.location.search); const q = sp.get('run'); const md = sp.get('mode') === 'git' ? 'git' : sp.get('mode') === 'ansible' ? 'ansible' : 'linux'; (sp.get('setup') || '').split('\n').filter(Boolean).forEach((c) => (md === 'git' ? gitSim.current.exec(c) : md === 'ansible' ? ansRef.current!.exec(c) : runRef.current?.(c, true))); if (q) { setMode(md); setInput(q); setWhy('Press Enter to run "' + q + '". The panel will explain what happened.'); setTimeout(() => inRef.current?.focus(), 50); } } catch {} }, [lab]);
   useEffect(() => {
   const m = MODES.find((x) => x.id === mode)!;
     if (!lines[mode].length) setLines((L) => ({ ...L, [mode]: [{ t: 'note', s: `${m.hint} Type "help" for commands.` }] }));
@@ -332,6 +340,8 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
     }
     if (gitMode) {
       res = gitSim.current.exec(cmd);
+    } else if (mode === 'ansible') {
+      res = ansRef.current!.exec(cmd);
     } else if (segs.length > 1) {
       let data: string | undefined; const whys: string[] = [];
       for (const sg of segs) { const [h2, ...r2] = tok(sg); res = linux(h2, r2, data); if (res.err) break; data = res.out; whys.push(h2); }

@@ -17,7 +17,7 @@ npm run build      # static site in ./out
 2. Framework preset: **Next.js**. Leave the build settings at their defaults.
 3. Click **Deploy**. Every push to `main` redeploys automatically.
 
-## Curriculum (9 tracks, in learning order)
+## Curriculum (10 tracks, in learning order)
 
 | # | Track | Ready now |
 |---|-------|-----------|
@@ -29,7 +29,8 @@ npm run build      # static site in ./out
 | 6 | CI/CD | All 5 lessons (complete) |
 | 7 | AWS Cloud Basics | All 5 lessons (complete) |
 | 8 | Terraform | All 4 lessons (complete) |
-| 9 | Prometheus & Grafana | All 5 lessons (complete) |
+| 9 | Ansible | All 6 lessons (complete) |
+| 10 | Prometheus & Grafana | All 5 lessons (complete) |
 
 Each track runs Beginner → Intermediate → Interview prep. The full lesson list is in `content/curriculum.ts`.
 
@@ -46,6 +47,7 @@ Each track runs Beginner → Intermediate → Interview prep. The full lesson li
 - **Done:** Privacy Policy (/privacy, with a button to delete saved progress), Terms of Use (/terms, Indian law) and Contact (/contact, opens the visitor's email app to admin@theopslab.com), plus a site-wide footer.
 - **Done:** Linux expansion from the class lectures: 8 new lessons (13 total), about 60 new Playground commands, 5 new labs (15 total), 16 more Linux interview questions, and a searchable Linux command reference (/commands, 77 commands with Try it buttons).
 - **Done:** Git expansion from lectures 65-72: 4 new Git lessons + DevOps tool chain lesson, a full Git simulator in the Playground, 5 new Git labs (20 labs total), 15 more Git interview questions (40), Git tab on the Commands page (31 commands), and 40-question exam pools for every track (360 questions).
+- **Done:** Ansible track from lectures 81-85: 6 lessons (agentless setup with keys + become, ad-hoc modules, playbooks, variables/loops/when/handlers/tags, templates/roles/Galaxy/Vault, and a Jenkins → Ansible → Tomcat project), an Ansible Playground mode (control node managing web1, web2, db1), 3 Ansible labs (23 total), 28 interview questions with 3 auto-checked practicals, a 40-question exam, and an Ansible tab on the Commands page (24 commands). Site total: 68 lessons, 10 tracks.
 - **Next:** more scenarios per topic; flashcards for commands; sign-up and accounts (update the Privacy Policy first)
 - **Phase 4:** playground, hands-on labs, certification, team/student dashboards.
 
@@ -77,7 +79,7 @@ app/                     pages (home, /learn/[track]/[lesson], /playground)
 components/Playground.tsx pretend terminal: Linux, Docker and kubectl simulators
 components/Player.tsx    lesson player: scenes, narration, captions, progress
 components/Header.tsx
-content/curriculum.ts    9 tracks and every lesson
+content/curriculum.ts    10 tracks and every lesson
 content/lessons/*.ts     one file per finished lesson
 lib/svg.ts               drawing helpers for animated scenes
 ```

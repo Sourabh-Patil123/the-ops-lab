@@ -1,6 +1,6 @@
 // Guided labs. Each step passes when the typed command matches `match` and did not error.
 export type LabStep = { task: string; hint: string; match: RegExp; allowErr?: boolean };
-export type Lab = { id: string; title: string; mode: 'linux' | 'docker' | 'k8s' | 'git' | 'tf' | 'net' | 'ci' | 'aws' | 'obs'; track: string; level: 'Beginner' | 'Intermediate'; story: string; steps: LabStep[] };
+export type Lab = { id: string; title: string; mode: 'linux' | 'docker' | 'k8s' | 'git' | 'tf' | 'net' | 'ci' | 'aws' | 'obs' | 'ansible'; track: string; level: 'Beginner' | 'Intermediate'; story: string; steps: LabStep[] };
 
 export const LABS: Lab[] = [
   {
@@ -275,6 +275,42 @@ export const LABS: Lab[] = [
       { task: 'Keep the version you want', hint: 'echo "timeout = 60" > app.py', match: /^echo\s+.+\s>\s*app\.py$/ },
       { task: 'Mark it resolved', hint: 'git add app.py', match: /^git\s+add\s+app\.py$/ },
       { task: 'Finish the merge', hint: 'git commit -m "Merge feature"', match: /^git\s+commit\s+-m\s+.+/ },
+    ],
+  },
+  {
+    id: 'ans-first-contact', title: 'First contact: reach every server', mode: 'ansible', track: 'Ansible', level: 'Beginner',
+    story: 'You just took over an Ansible control node. Find out which servers it manages, prove it can log into all of them, and fix the one that refuses.',
+    steps: [
+      { task: 'Read the inventory', hint: 'cat inventory.ini', match: /^cat\s+inventory\.ini$/ },
+      { task: 'Ping every server through Ansible (one will fail)', hint: 'ansible all -m ping', match: /^ansible\s+all\s+-m\s+ping$/, allowErr: true },
+      { task: 'db1 logs in as root, which is disabled. Switch it to ec2-user', hint: "sed -i 's/ansible_user=root/ansible_user=ec2-user/' inventory.ini", match: /^sed\s+-i\s+['"]s\/ansible_user=root\/ansible_user=ec2-user\/g?['"]\s+inventory\.ini$/ },
+      { task: 'Ping again: all three should answer pong', hint: 'ansible all -m ping', match: /^ansible\s+all\s+-m\s+ping$/ },
+      { task: 'Check uptime on the web group', hint: 'ansible web -a "uptime"', match: /^ansible\s+web\s+(-m\s+(command|shell)\s+)?-a\s+["']uptime["']$/ },
+      { task: 'Install htop on the web servers (remember become)', hint: 'ansible web -b -m dnf -a "name=htop state=present"', match: /^ansible\s+web\s+.*-b.*-m\s+(dnf|yum|package)\s+-a\s+["']name=htop/ },
+    ],
+  },
+  {
+    id: 'ans-web-playbook', title: 'Ship a web server with a playbook', mode: 'ansible', track: 'Ansible', level: 'Beginner',
+    story: 'web.yml installs and configures nginx on the web group. Check it, dry-run it, apply it, prove it is idempotent, and test the result.',
+    steps: [
+      { task: 'Read the playbook', hint: 'cat web.yml', match: /^cat\s+web\.yml$/ },
+      { task: 'Check the YAML syntax', hint: 'ansible-playbook web.yml --syntax-check', match: /^ansible-playbook\s+web\.yml\s+--syntax-check$/ },
+      { task: 'Dry run with diffs', hint: 'ansible-playbook web.yml --check --diff', match: /^ansible-playbook\s+web\.yml\s+(--check\s+--diff|--diff\s+--check|-C\s+-D|-D\s+-C)$/ },
+      { task: 'Apply it for real', hint: 'ansible-playbook web.yml', match: /^ansible-playbook\s+web\.yml$/ },
+      { task: 'Run it again: changed should be 0', hint: 'ansible-playbook web.yml', match: /^ansible-playbook\s+web\.yml$/ },
+      { task: 'Test web1', hint: 'curl web1', match: /^curl\s+(http:\/\/)?web1(:80)?\/?$/ },
+    ],
+  },
+  {
+    id: 'ans-safe-deploy', title: 'Fix, secure and deploy', mode: 'ansible', track: 'Ansible', level: 'Intermediate',
+    story: 'A teammate left a broken playbook and a plain-text password. Fix the YAML, encrypt the secret with Vault, then do a rolling deploy of shop.war.',
+    steps: [
+      { task: 'Check broken.yml (it will fail)', hint: 'ansible-playbook broken.yml --syntax-check', match: /^ansible-playbook\s+broken\.yml\s+--syntax-check$/, allowErr: true },
+      { task: 'Fix the indentation of dnf:', hint: "sed -i 's/^     dnf:/      dnf:/' broken.yml", match: /^sed\s+-i\s+.*broken\.yml$/ },
+      { task: 'Check it again: it should pass', hint: 'ansible-playbook broken.yml --syntax-check', match: /^ansible-playbook\s+broken\.yml\s+--syntax-check$/ },
+      { task: 'Look at secrets.yml', hint: 'cat secrets.yml', match: /^cat\s+secrets\.yml$/ },
+      { task: 'Encrypt it with Vault', hint: 'ansible-vault encrypt secrets.yml', match: /^ansible-vault\s+encrypt\s+secrets\.yml$/ },
+      { task: 'Deploy one server at a time, supplying the vault password', hint: 'ansible-playbook deploy.yml --ask-vault-pass', match: /^ansible-playbook\s+deploy\.yml\s+.*(--ask-vault-pass|-J|--vault-password-file)/ },
     ],
   },
 ];

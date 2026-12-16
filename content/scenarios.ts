@@ -353,7 +353,7 @@ export const SCENARIOS: Scenario[] = [
     lesson: ['cicd', 'sonar-nexus-tomcat'],
   },
   {
-    id: 'ansible-unreachable', topic: 'cicd', title: 'Ansible cannot reach the new servers', level: 'Beginner', time: '18:30',
+    id: 'ansible-unreachable', topic: 'ansible', title: 'Ansible cannot reach the new servers', level: 'Beginner', time: '18:30',
     alert: 'The deploy pipeline\'s Ansible stage fails for two new web servers: "web3 | UNREACHABLE! => Failed to connect to the host via ssh: ec2-user@10.0.2.15: Permission denied (publickey)". web1 and web2 are fine.',
     stages: [
       { situation: 'Only the new servers fail. First move?', choices: [
@@ -373,6 +373,6 @@ export const SCENARIOS: Scenario[] = [
     root: 'The new EC2 instances only trusted their launch key pair. The Ansible control node\'s public key was never added, so SSH refused it and Ansible marked the hosts UNREACHABLE.',
     fix: 'Added the Ansible public key through user data at launch and reran the playbook.',
     prevent: ['Put the automation key into the AMI or launch template user data.', 'Use a normal user with become: true; keep root login and password login off.', 'Check new hosts with ansible all -m ping before adding them to the deploy inventory.'],
-    lesson: ['linux', 'ssh-servers'],
+    lesson: ['ansible', 'ansible-intro'],
   },
 ];
