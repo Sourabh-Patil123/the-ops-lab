@@ -42,6 +42,10 @@ import { packagesWeb } from './lessons/packages-web';
 import { envVars } from './lessons/env-vars';
 import { sshServers } from './lessons/ssh-servers';
 import { howContainersWork } from './lessons/how-containers-work';
+import { dockerWhy } from './lessons/docker-why';
+import { dockerRun } from './lessons/docker-run';
+import { dockerfileLesson } from './lessons/dockerfile';
+import { dockerSwarm } from './lessons/docker-swarm';
 import { howK8sWorks } from './lessons/how-k8s-works';
 import { requestJourney } from './lessons/request-journey';
 import { gitInternals } from './lessons/git-internals';
@@ -106,10 +110,14 @@ export const TRACKS: Track[] = [
     gitInterview,
   ] },
   { id: 'docker', name: 'Docker', blurb: 'Package an app once, run it anywhere.', color: '#0b6fd1', tint: ['#e7f2ff', '#0b1d33'], lessons: [
+    dockerWhy,
     howContainersWork,
+    dockerRun,
+    dockerfileLesson,
     compose,
     dockerNet,
     imageSecurity,
+    dockerSwarm,
     dockerInterview,
   ] },
   { id: 'kubernetes', name: 'Kubernetes', blurb: 'Run containers at scale.', color: '#4f46e5', tint: ['#eef0ff', '#16163a'], lessons: [
