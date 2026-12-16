@@ -375,4 +375,66 @@ export const SCENARIOS: Scenario[] = [
     prevent: ['Put the automation key into the AMI or launch template user data.', 'Use a normal user with become: true; keep root login and password login off.', 'Check new hosts with ansible all -m ping before adding them to the deploy inventory.'],
     lesson: ['ansible', 'ansible-intro'],
   },
+  {
+    id: 'svc-no-endpoints', topic: 'kubernetes', title: 'The release that made the API vanish', level: 'Intermediate', time: '16:20',
+    alert: 'After the api v2 release, the web frontend logs "upstream connect error: connection refused" for every call to http://api. All api pods show Running 1/1.',
+    stages: [
+      { situation: 'Pods are Running, yet nothing reaches them. First check?', choices: [
+        { label: 'kubectl get endpoints api -n shop', best: true, cost: 1, out: 'NAME   ENDPOINTS   AGE\napi    <none>      41d', note: 'The Service has no endpoints: it is not sending traffic to any pod.' },
+        { label: 'kubectl rollout restart deploy/api', cost: 4, out: 'deployment.apps/api restarted … same errors', note: 'The pods were never the problem; restarting them changes nothing.' },
+        { label: 'Scale api to 10 replicas', cost: 3, out: '10/10 Running … same errors', note: 'More pods that the Service does not select still receive no traffic.' },
+      ] },
+      { situation: 'Endpoints are empty. What do you compare?', choices: [
+        { label: 'The Service selector vs the pod labels', best: true, cost: 1, out: '$ kubectl describe svc api -n shop | grep Selector\nSelector: app=api\n$ kubectl get pods -n shop --show-labels\napi-5c9d-7kq2m   Running   app=api-v2', note: 'The v2 chart renamed the pod label to app=api-v2, but the Service still selects app=api.' },
+        { label: 'Check the node\'s firewall', cost: 3, out: 'Nothing changed on the nodes.', note: 'Empty endpoints is a Kubernetes selection problem, not a network one.' },
+      ] },
+      { situation: 'How do you fix it now, and for good?', choices: [
+        { label: 'Fix the selector (or the labels) in the chart, deploy it, then verify endpoints', best: true, cost: 2, out: "$ kubectl get endpoints api -n shop\napi   10.244.1.12:8080,10.244.2.9:8080\nfrontend: 200 OK", note: 'Hot-fix with kubectl set selector if needed, but put the fix in Git so the next deploy does not undo it.' },
+        { label: 'Roll back the whole release', cost: 3, out: 'Works again, but v2 features are gone until someone finds the label issue.', note: 'A valid emergency move; the real fix is one line.' },
+      ] },
+    ],
+    root: 'The new chart changed the pod label from app=api to app=api-v2. The Service selector still matched app=api, so it had zero endpoints even though every pod was healthy.',
+    fix: 'Aligned the Service selector with the pod labels in the chart and redeployed; endpoints filled and traffic returned.',
+    prevent: ['Treat labels used by selectors as an API: do not rename them casually.', 'After every deploy, check endpoints (or a smoke test) before calling it done.', 'Alert when a Service has zero ready endpoints.'],
+    lesson: ['kubernetes', 'k8s-services'],
+  },
+  {
+    id: 'pending-sale', topic: 'kubernetes', title: 'Sale day: new pods stuck in Pending', level: 'Intermediate', time: '11:05',
+    alert: 'The sale started. The HPA raised checkout from 4 to 12 replicas, but only 6 are Running; the rest are Pending and latency is climbing.',
+    stages: [
+      { situation: 'Six pods are Pending. Where do you look?', choices: [
+        { label: 'kubectl describe pod on a Pending pod (Events)', best: true, cost: 1, out: 'Warning  FailedScheduling  0/3 nodes are available: 3 Insufficient cpu.', note: 'The scheduler cannot fit them: the nodes do not have enough unreserved CPU for their requests.' },
+        { label: 'kubectl logs on a Pending pod', cost: 2, out: 'Error: container "checkout" in pod is waiting to start', note: 'Pending pods never started, so there are no logs. Events tell you why.' },
+        { label: 'Delete the Pending pods', cost: 3, out: 'They are recreated… and Pending again.', note: 'The ReplicaSet recreates them; the capacity problem remains.' },
+      ] },
+      { situation: 'Insufficient CPU. What is the right fix?', choices: [
+        { label: 'Let the node autoscaler add nodes (check it is installed and its max size)', best: true, cost: 2, out: 'Cluster Autoscaler: node group max size 3 reached.\nRaised max to 8 → 2 new nodes Ready in 3 minutes → 12/12 Running', note: 'The HPA adds pods; something else must add nodes. Here the node group limit was too low.' },
+        { label: 'Remove the CPU requests so pods fit anywhere', cost: 5, out: 'All pods schedule… onto overloaded nodes; everything slows down and the HPA stops working.', note: 'Requests are what make scheduling and autoscaling work. Size them, do not delete them.' },
+        { label: 'Lower the HPA max to 6', cost: 3, out: 'No more Pending pods, but checkout is still overloaded.', note: 'Hides the symptom; customers still wait.' },
+      ] },
+    ],
+    root: 'The HPA scaled pods correctly, but the node group was capped at 3 nodes, so the extra pods had no CPU to be scheduled on and stayed Pending.',
+    fix: 'Raised the node group maximum so the Cluster Autoscaler could add nodes; all replicas became Running.',
+    prevent: ['Pair the HPA with a node autoscaler (Cluster Autoscaler or Karpenter) and realistic max sizes.', 'Load test before big events and pre-scale if needed.', 'Alert on pods Pending for more than a few minutes.'],
+    lesson: ['kubernetes', 'k8s-storage-scale'],
+  },
+  {
+    id: 'jenkins-docker-socket', topic: 'docker', title: 'Jenkins cannot talk to Docker', level: 'Beginner', time: '14:40',
+    alert: 'The new image-build stage fails: "permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock".',
+    stages: [
+      { situation: 'Docker works for you over SSH, but not in Jenkins. First move?', choices: [
+        { label: 'sudo -u jenkins docker ps, and id jenkins', best: true, cost: 1, out: 'permission denied … /var/run/docker.sock\nuid=995(jenkins) gid=993(jenkins) groups=993(jenkins)', note: 'The jenkins user is not in the docker group, so it cannot use the socket.' },
+        { label: 'Reinstall Docker', cost: 4, out: 'Same error after reinstalling.', note: 'Docker is fine; the jenkins user lacks access.' },
+      ] },
+      { situation: 'How do you give Jenkins access?', choices: [
+        { label: 'sudo usermod -aG docker jenkins, then restart Jenkins', best: true, cost: 1, out: '$ sudo systemctl restart jenkins\n$ sudo -u jenkins docker ps\nCONTAINER ID   IMAGE …', note: 'Group changes apply only to new sessions, so the service must restart.' },
+        { label: 'sudo chmod 777 /var/run/docker.sock', cost: 6, out: 'It works… and now every user and process on the box controls Docker, which means root.', note: 'Docker socket access is root access. Never open it to everyone.' },
+        { label: 'Add "sudo" in front of every docker command in the Jenkinsfile', cost: 3, out: 'Works if jenkins has passwordless sudo… for everything.', note: 'Gives Jenkins far more than it needs.' },
+      ] },
+    ],
+    root: 'The jenkins user was not a member of the docker group, so it could not open /var/run/docker.sock.',
+    fix: 'Added jenkins to the docker group and restarted the Jenkins service.',
+    prevent: ['Build images on dedicated agents, not the controller.', 'Remember docker group = root on that host; consider rootless builders such as Kaniko or BuildKit.', 'Never chmod 777 the Docker socket.'],
+    lesson: ['docker', 'docker-why'],
+  },
 ];

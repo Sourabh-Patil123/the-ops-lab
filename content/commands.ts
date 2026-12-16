@@ -1,6 +1,6 @@
 // Linux command reference: what each command does, why you use it, an example, and a tip.
 export type Cmd = { c: string; what: string; ex: string; tip?: string; setup?: string[] };
-export type CmdGroup = { id: string; name: string; intro: string; cmds: Cmd[]; topic?: 'linux' | 'git' | 'ansible' };
+export type CmdGroup = { id: string; name: string; intro: string; cmds: Cmd[]; topic?: 'linux' | 'git' | 'ansible' | 'docker' | 'k8s' };
 
 export const COMMAND_GROUPS: CmdGroup[] = [
   { id: 'basics', name: 'Basics & navigation', intro: 'Find out where you are, what is around you, and move through the single directory tree that starts at /.', cmds: [
@@ -171,5 +171,77 @@ export const COMMAND_GROUPS: CmdGroup[] = [
     { c: 'ansible-galaxy init', what: 'Creates a role skeleton: tasks, handlers, templates, files, vars, defaults, meta.', ex: 'ansible-galaxy init roles/nginx' },
     { c: 'ansible-galaxy install', what: 'Installs community roles and collections; pin versions in requirements.yml.', ex: 'ansible-galaxy collection install amazon.aws' },
     { c: 'ansible-doc', what: 'Shows a module\'s options and examples, offline. -l lists modules.', ex: 'ansible-doc service' },
+  ] },
+  { id: 'dk-run', topic: 'docker', name: 'Run & inspect', intro: 'Start containers from images, look inside them and read what they print.', cmds: [
+    { c: 'docker run', what: 'Creates and starts a container. -d background, -p HOST:CONTAINER publishes a port, --name names it, --rm deletes it on exit.', ex: 'docker run -d --name web -p 8080:80 nginx:1.27' },
+    { c: 'docker ps', what: 'Lists running containers; -a includes stopped ones.', ex: 'docker ps -a', setup: ['docker run -d --name web -p 8080:80 nginx:1.27'] },
+    { c: 'docker logs', what: 'Shows what the container printed. -f follows, --tail N shows the last lines.', ex: 'docker logs web', setup: ['docker run -d --name web -p 8080:80 nginx:1.27'] },
+    { c: 'docker exec', what: 'Runs a new process inside a running container, usually a shell for debugging. exit leaves it running.', ex: 'docker exec -it web sh', setup: ['docker run -d --name web -p 8080:80 nginx:1.27'] },
+    { c: 'docker attach', what: 'Connects to the main process. exit or Ctrl+C STOPS the container; detach with Ctrl+P, Ctrl+Q.', ex: 'docker attach web', setup: ['docker run -d --name web -p 8080:80 nginx:1.27'] },
+    { c: 'docker inspect', what: 'Full JSON details: state, IP, mounts, ports.', ex: 'docker inspect web', setup: ['docker run -d --name web -p 8080:80 nginx:1.27'] },
+    { c: 'docker stats', what: 'Live CPU and memory per container.', ex: 'docker stats --no-stream', setup: ['docker run -d --name web -p 8080:80 nginx:1.27'] },
+  ] },
+  { id: 'dk-life', topic: 'docker', name: 'Lifecycle & cleanup', intro: 'Stop, start and remove containers, and keep the disk from filling up.', cmds: [
+    { c: 'docker stop', what: 'Graceful stop: SIGTERM, then SIGKILL after 10 seconds. The container still exists.', ex: 'docker stop web', setup: ['docker run -d --name web -p 8080:80 nginx:1.27'] },
+    { c: 'docker start', what: 'Starts a stopped container again, with the same files and settings.', ex: 'docker start web', setup: ['docker run -d --name web -p 8080:80 nginx:1.27', 'docker stop web'] },
+    { c: 'docker kill', what: 'Immediate SIGKILL (exit code 137). Last resort when stop hangs.', ex: 'docker kill web', setup: ['docker run -d --name web -p 8080:80 nginx:1.27'] },
+    { c: 'docker rm', what: 'Deletes a container. -f forces a running one.', ex: 'docker rm -f web', setup: ['docker run -d --name web -p 8080:80 nginx:1.27'] },
+    { c: 'docker rmi', what: 'Deletes an image, if no container uses it.', ex: 'docker rmi redis:7' },
+    { c: 'docker system df', what: 'Disk used by images, containers and volumes.', ex: 'docker system df' },
+    { c: 'docker system prune', what: 'Removes stopped containers, unused networks and dangling images. --volumes also deletes data: check first.', ex: 'docker system prune' },
+  ] },
+  { id: 'dk-build', topic: 'docker', name: 'Build & ship', intro: 'Turn a Dockerfile into an image, name it, and push it to a registry with a token.', cmds: [
+    { c: 'docker build', what: 'Builds an image from the Dockerfile in a folder (the dot). -t names it.', ex: 'docker build -t shop:1.1 .' },
+    { c: 'docker history', what: 'The layers of an image and which instruction made each.', ex: 'docker history shop:1.1', setup: ['docker build -t shop:1.1 .'] },
+    { c: 'docker tag', what: 'Adds another name to an image, e.g. your registry account.', ex: 'docker tag shop:1.1 sourabh/shop:1.1', setup: ['docker build -t shop:1.1 .'] },
+    { c: 'docker login', what: 'Logs in to a registry. Use an access token through --password-stdin, never a password on the command line.', ex: 'docker login -u sourabh' },
+    { c: 'docker push', what: 'Uploads an image to the registry in its name.', ex: 'docker push sourabh/shop:1.1', setup: ['docker build -t shop:1.1 .', 'docker tag shop:1.1 sourabh/shop:1.1', 'docker login -u sourabh --password-stdin'] },
+    { c: 'docker compose up', what: 'Starts every service in compose.yaml on its own network.', ex: 'docker compose up -d' },
+  ] },
+  { id: 'dk-swarm', topic: 'docker', name: 'Swarm', intro: 'Docker\'s built-in orchestrator: services with replicas, scaling, rolling updates and rollback.', cmds: [
+    { c: 'docker swarm init', what: 'Makes this machine a swarm manager and prints the join command for workers.', ex: 'docker swarm init' },
+    { c: 'docker node ls', what: 'The machines in the swarm and which is the leader.', ex: 'docker node ls', setup: ['docker swarm init'] },
+    { c: 'docker service create', what: 'Runs an image as a replicated service; -p publishes on every node (routing mesh).', ex: 'docker service create --name web --replicas 3 -p 8080:80 nginx:1.27', setup: ['docker swarm init'] },
+    { c: 'docker service ps', what: 'Where each replica runs and its state.', ex: 'docker service ps web', setup: ['docker swarm init', 'docker service create --name web --replicas 3 -p 8080:80 nginx:1.27'] },
+    { c: 'docker service scale', what: 'Changes the replica count.', ex: 'docker service scale web=5', setup: ['docker swarm init', 'docker service create --name web --replicas 3 -p 8080:80 nginx:1.27'] },
+    { c: 'docker service update', what: 'Rolling update to a new image.', ex: 'docker service update --image nginx:1.28 web', setup: ['docker swarm init', 'docker service create --name web --replicas 3 -p 8080:80 nginx:1.27'] },
+    { c: 'docker service rollback', what: 'Returns to the previous service spec.', ex: 'docker service rollback web', setup: ['docker swarm init', 'docker service create --name web --replicas 3 -p 8080:80 nginx:1.27', 'docker service update --image nginx:1.28 web'] },
+    { c: 'docker stack deploy', what: 'Deploys every service in a Compose file to the swarm.', ex: 'docker stack deploy -c docker-compose.yml shop', setup: ['docker swarm init'] },
+  ] },
+  { id: 'k-look', topic: 'k8s', name: 'Look around', intro: 'Find out which cluster you are on and what is running in it.', cmds: [
+    { c: 'kubectl config get-contexts', what: 'Your clusters; * marks the one every command goes to. Check it before changing anything.', ex: 'kubectl config get-contexts' },
+    { c: 'kubectl get nodes', what: 'The machines in the cluster.', ex: 'kubectl get nodes' },
+    { c: 'kubectl get pods', what: 'Pods in a namespace. -n NS picks one, -A shows all, --show-labels adds labels.', ex: 'kubectl get pods --show-labels' },
+    { c: 'kubectl get all', what: 'Pods, Services, Deployments and ReplicaSets together.', ex: 'kubectl get all' },
+    { c: 'kubectl get namespaces', what: 'The namespaces (folders) in the cluster.', ex: 'kubectl get namespaces' },
+    { c: 'kubectl create namespace', what: 'Makes a new namespace for a team or environment.', ex: 'kubectl create namespace dev' },
+    { c: 'kubectl get events', what: 'Recent cluster history: scheduling, pulls, failures.', ex: 'kubectl get events' },
+  ] },
+  { id: 'k-deploy', topic: 'k8s', name: 'Deploy & roll out', intro: 'Apply YAML, change versions with rolling updates, and roll back.', cmds: [
+    { c: 'kubectl apply -f', what: 'Sends YAML to the cluster and changes only what differs.', ex: 'kubectl apply -f web.yaml' },
+    { c: 'kubectl set image', what: 'Changes a Deployment\'s image, starting a rolling update.', ex: 'kubectl set image deploy/web web=nginx:1.28' },
+    { c: 'kubectl rollout status', what: 'Waits until a rollout finishes (or fails).', ex: 'kubectl rollout status deploy/web' },
+    { c: 'kubectl rollout history', what: 'The revisions of a Deployment.', ex: 'kubectl rollout history deploy/web', setup: ['kubectl set image deploy/web web=nginx:1.28'] },
+    { c: 'kubectl rollout undo', what: 'Back to the previous revision.', ex: 'kubectl rollout undo deploy/web', setup: ['kubectl set image deploy/web web=nginx:1.28'] },
+    { c: 'kubectl get rs', what: 'ReplicaSets: one per revision, old ones kept at 0.', ex: 'kubectl get rs' },
+    { c: 'kubectl scale', what: 'Sets the number of replicas by hand.', ex: 'kubectl scale deploy/web --replicas=5' },
+    { c: 'kubectl autoscale', what: 'Creates an HPA that scales on CPU between min and max.', ex: 'kubectl autoscale deploy/web --cpu-percent=70 --min=2 --max=10' },
+  ] },
+  { id: 'k-debug', topic: 'k8s', name: 'Debug', intro: 'When pods misbehave: events first, then logs, then the Service wiring.', cmds: [
+    { c: 'kubectl describe pod', what: 'Details plus Events: why a pod is Pending, crashing or not pulling.', ex: 'kubectl describe pod report-6b7f-q2w9e -n shop' },
+    { c: 'kubectl logs', what: 'Container output. --previous shows the last crashed run, -c picks a container.', ex: 'kubectl logs deploy/web' },
+    { c: 'kubectl get endpoints', what: 'The pod IPs behind a Service. Empty = selector matches nothing Ready.', ex: 'kubectl get endpoints api -n shop' },
+    { c: 'kubectl describe svc', what: 'A Service\'s selector, ports and endpoints.', ex: 'kubectl describe svc api -n shop' },
+    { c: 'kubectl top pods', what: 'Live CPU and memory (needs metrics-server).', ex: 'kubectl top pods' },
+    { c: 'kubectl auth can-i', what: 'Tests RBAC: can this user do this?', ex: 'kubectl auth can-i delete pods -n shop --as asha' },
+  ] },
+  { id: 'k-more', topic: 'k8s', name: 'Jobs, storage & scheduling', intro: 'The other workload types, persistent storage and steering pods to nodes.', cmds: [
+    { c: 'kubectl get cronjobs', what: 'Scheduled jobs and when they last ran.', ex: 'kubectl get cronjobs' },
+    { c: 'kubectl create job --from', what: 'Runs a CronJob\'s job right now to test it.', ex: 'kubectl create job --from=cronjob/nightly-backup test-run' },
+    { c: 'kubectl get ds', what: 'DaemonSets: one pod per node.', ex: 'kubectl get ds -A' },
+    { c: 'kubectl get pvc', what: 'Storage claims and whether they are Bound to a disk.', ex: 'kubectl get pvc' },
+    { c: 'kubectl get ingress', what: 'HTTP routing rules by host and path.', ex: 'kubectl get ingress' },
+    { c: 'kubectl label node', what: 'Labels a node so nodeSelector or affinity can target it.', ex: 'kubectl label node node-2 disk=ssd' },
+    { c: 'kubectl taint nodes', what: 'Keeps pods off a node unless they tolerate the taint. A trailing - removes it.', ex: 'kubectl taint nodes node-3 gpu=true:NoSchedule' },
   ] },
 ];

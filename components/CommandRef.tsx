@@ -4,11 +4,13 @@ import Link from 'next/link';
 import Header from './Header';
 import { COMMAND_GROUPS } from '@/content/commands';
 
+const NAMES = { linux: 'Linux', git: 'Git', docker: 'Docker', k8s: 'kubectl', ansible: 'Ansible' } as const;
+const LEARN = { linux: '/learn/linux/first-hour/', git: '/learn/git/git-basics/', docker: '/learn/docker/docker-run/', k8s: '/learn/kubernetes/k8s-workloads/', ansible: '/learn/ansible/ansible-intro/' } as const;
 export default function CommandRef() {
   const [q, setQ] = useState('');
   const [g, setG] = useState('all');
-  const [topic, setTopic] = useState<'linux' | 'git' | 'ansible'>('linux');
-  useEffect(() => { try { const tq = new URLSearchParams(window.location.search).get('topic'); if (tq === 'git' || tq === 'ansible') setTopic(tq); } catch {} }, []);
+  const [topic, setTopic] = useState<'linux' | 'git' | 'ansible' | 'docker' | 'k8s'>('linux');
+  useEffect(() => { try { const tq = new URLSearchParams(window.location.search).get('topic'); if (tq === 'git' || tq === 'ansible' || tq === 'docker' || tq === 'k8s') setTopic(tq); } catch {} }, []);
   const TG = COMMAND_GROUPS.filter((x) => (x.topic ?? 'linux') === topic);
   const total = TG.reduce((n, x) => n + x.cmds.length, 0);
   const groups = useMemo(() => {
@@ -23,11 +25,11 @@ export default function CommandRef() {
         <div className="pg-head">
           <div>
             <h1>Command reference</h1>
-            <p>{total} everyday {topic === 'git' ? 'Git' : topic === 'ansible' ? 'Ansible' : 'Linux'} commands for DevOps work: what each one does, why you would use it, an example, and a <b>Try it</b> button that opens it in the Playground.</p>
+            <p>{total} everyday {NAMES[topic]} commands for DevOps work: what each one does, why you would use it, an example, and a <b>Try it</b> button that opens it in the Playground.</p>
           </div>
         </div>
         <div className="iq-modes" role="tablist" style={{ marginTop: 4 }}>
-          {(['linux', 'git', 'ansible'] as const).map((t) => <button key={t} role="tab" aria-selected={topic === t} className={topic === t ? 'on' : ''} onClick={() => { setTopic(t); setG('all'); setQ(''); }}>{t === 'linux' ? 'Linux' : t === 'git' ? 'Git' : 'Ansible'}</button>)}
+          {(['linux', 'git', 'docker', 'k8s', 'ansible'] as const).map((t) => <button key={t} role="tab" aria-selected={topic === t} className={topic === t ? 'on' : ''} onClick={() => { setTopic(t); setG('all'); setQ(''); }}>{NAMES[t]}</button>)}
         </div>
         <div className="cref-bar">
           <input type="search" placeholder="Search commands, e.g. disk, permissions, sed…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search commands" />
@@ -53,7 +55,7 @@ export default function CommandRef() {
             </div>
           </section>
         ))}
-        <p className="iq-count" style={{ marginTop: 28 }}>Learn them step by step in the <Link href={topic === 'git' ? '/learn/git/git-basics/' : topic === 'ansible' ? '/learn/ansible/ansible-intro/' : '/learn/linux/first-hour/'}>{topic === 'git' ? 'Git' : topic === 'ansible' ? 'Ansible' : 'Linux'} lessons</Link>, then practise in the <Link href="/labs/">Labs</Link>.</p>
+        <p className="iq-count" style={{ marginTop: 28 }}>Learn them step by step in the <Link href={LEARN[topic]}>{NAMES[topic]} lessons</Link>, then practise in the <Link href="/labs/">Labs</Link>.</p>
       </main>
     </>
   );
