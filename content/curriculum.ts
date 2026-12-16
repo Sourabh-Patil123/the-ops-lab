@@ -22,6 +22,12 @@ import { gitHistory } from './lessons/git-history';
 import { gitFix } from './lessons/git-fix';
 import { gitGithub } from './lessons/git-github';
 import { devopsToolchain } from './lessons/devops-toolchain';
+import { ansibleIntro } from './lessons/ansible-intro';
+import { ansibleAdhoc } from './lessons/ansible-adhoc';
+import { ansiblePlaybooks } from './lessons/ansible-playbooks';
+import { ansibleLogic } from './lessons/ansible-logic';
+import { ansibleRoles } from './lessons/ansible-roles';
+import { ansibleProject } from './lessons/ansible-project';
 import { mavenBuild } from './lessons/maven-build';
 import { jenkinsBasics } from './lessons/jenkins-basics';
 import { jenkinsAgents } from './lessons/jenkins-agents';
@@ -139,6 +145,14 @@ export const TRACKS: Track[] = [
     tfState,
     tfModules,
     tfInterview,
+  ] },
+  { id: 'ansible', name: 'Ansible', blurb: 'Configure many servers the same way, every time.', color: '#b4232a', tint: ['#fdecec', '#2b0c0d'], lessons: [
+    ansibleIntro,
+    ansibleAdhoc,
+    ansiblePlaybooks,
+    ansibleLogic,
+    ansibleRoles,
+    ansibleProject,
   ] },
   { id: 'observability', name: 'Prometheus & Grafana', blurb: 'See what your systems are doing.', color: '#d6336c', tint: ['#fdeaf1', '#2e0d1a'], lessons: [
     prometheus,
