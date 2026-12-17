@@ -437,4 +437,77 @@ export const SCENARIOS: Scenario[] = [
     prevent: ['Build images on dedicated agents, not the controller.', 'Remember docker group = root on that host; consider rootless builders such as Kaniko or BuildKit.', 'Never chmod 777 the Docker socket.'],
     lesson: ['docker', 'docker-why'],
   },
+  {
+    id: 'tf-stuck-lock', topic: 'terraform', title: 'The pipeline that cannot get the lock', level: 'Intermediate', time: '09:15',
+    alert: 'Every Terraform job for shop-infra fails: "Error acquiring the state lock … Who: jenkins@ci-agent-2 … Created: yesterday 22:41".',
+    stages: [
+      { situation: 'All runs fail on the lock. First move?', choices: [
+        { label: 'Read the Lock Info and check whether that Jenkins job is still running', best: true, cost: 1, out: 'Jenkins: shop-infra #142 — agent ci-agent-2 lost connection at 22:43, build aborted.', note: 'The run that holds the lock is dead. Now you know it is safe to consider unlocking.' },
+        { label: 'Add -lock=false to the pipeline', cost: 6, out: 'Runs again… until two jobs write state at once and corrupt it.', note: 'Disabling locking removes the only protection against concurrent writes.' },
+        { label: 'Delete the state file from S3', cost: 10, out: 'Terraform now thinks nothing exists and plans to create everything again.', note: 'Never delete state to clear a lock.' },
+      ] },
+      { situation: 'The job is confirmed dead. Next?', choices: [
+        { label: 'terraform force-unlock LOCK_ID, then terraform plan', best: true, cost: 1, out: 'Terraform state has been successfully unlocked!\nPlan: 0 to add, 1 to change, 0 to destroy.', note: 'The plan shows what the half-finished apply left behind. Review it before applying.' },
+        { label: 'Re-run the old job immediately', cost: 3, out: 'Error acquiring the state lock (same lock).', note: 'The lock is still there; the job cannot get it.' },
+      ] },
+    ],
+    root: 'A Jenkins agent died during terraform apply, so the state lock in S3 was never released.',
+    fix: 'Confirmed the job was dead, ran terraform force-unlock with the lock ID, reviewed a fresh plan and re-ran the pipeline.',
+    prevent: ['Give Terraform jobs timeouts and run one apply per state at a time.', 'Keep state versioned in S3 so a bad write can be rolled back.', 'Never use -lock=false or delete state to get around a lock.'],
+    lesson: ['terraform', 'tf-environments'],
+  },
+  {
+    id: 'tf-wrong-workspace', topic: 'terraform', title: 'The test change that hit production', level: 'Intermediate', time: '16:05',
+    alert: 'A developer resized "test" servers, but production web servers rebooted. CloudTrail shows ModifyInstanceAttribute on prod instances from their user.',
+    stages: [
+      { situation: 'They say they only applied to test. What do you check?', choices: [
+        { label: 'terraform workspace show / the backend key they used', best: true, cost: 1, out: '$ terraform workspace show\nprod', note: 'They were still on the prod workspace from an earlier task.' },
+        { label: 'Blame AWS', cost: 4, out: 'CloudTrail clearly shows their apply.', note: 'The tooling did exactly what it was told.' },
+      ] },
+      { situation: 'How do you stop this happening again?', choices: [
+        { label: 'Separate folders/backends per environment, prod applies only from the pipeline with approval', best: true, cost: 2, out: 'envs/test and envs/prod with their own backends and roles; humans have read-only prod credentials.', note: 'Make the wrong action impossible, not just discouraged.' },
+        { label: 'Tell everyone to be careful', cost: 4, out: 'It happens again next month.', note: 'Reminders do not scale; guardrails do.' },
+      ] },
+    ],
+    root: 'Terraform was applied from the prod workspace by mistake; workspaces share one configuration and credentials.',
+    fix: 'Reverted the size change with a reviewed plan, then split environments into separate folders and backends.',
+    prevent: ['Show the environment in the prompt and pipeline name.', 'Separate state and IAM roles per environment.', 'Apply prod only from CI with approval.'],
+    lesson: ['terraform', 'tf-environments'],
+  },
+  {
+    id: 'tf-count-shift', topic: 'terraform', title: 'Removing one server replaced two', level: 'Intermediate', time: '11:30',
+    alert: 'A PR removing the "admin" server from a list shows: Plan: 1 to add, 1 to change, 2 to destroy. The reviewer only expected one destroy.',
+    stages: [
+      { situation: 'Why would removing one name replace others?', choices: [
+        { label: 'The servers use count over a list, so removing a middle item shifts the indexes', best: true, cost: 1, out: 'names = ["api", "admin", "web"] → ["api", "web"]\naws_instance.app[1] (admin) → now "web"\naws_instance.app[2] → destroyed', note: 'count addresses by position; the "web" server moved from index 2 to 1.' },
+        { label: 'A provider bug', cost: 4, out: 'Same plan on every version.', note: 'The behaviour is by design for count.' },
+      ] },
+      { situation: 'What is the right fix?', choices: [
+        { label: 'Switch to for_each keyed by name, with moved blocks for the existing servers', best: true, cost: 2, out: 'moved { from = aws_instance.app[0] to = aws_instance.app["api"] } …\nPlan: 0 to add, 0 to change, 1 to destroy.', note: 'Keys are stable: removing "admin" now destroys only admin.' },
+        { label: 'Apply it anyway', cost: 6, out: 'web is destroyed and recreated with a new IP; the site blips.', note: 'Always read the plan counts before approving.' },
+      ] },
+    ],
+    root: 'count over a list addresses resources by index, so deleting a middle element shifted later servers to new addresses.',
+    fix: 'Moved to for_each with moved blocks; the plan then removed only the intended server.',
+    prevent: ['Use for_each for named things.', 'Review plan counts in every PR.', 'Use moved blocks when refactoring addresses.'],
+    lesson: ['terraform', 'tf-meta-arguments'],
+  },
+  {
+    id: 'ecs-deploy-fail', topic: 'aws', title: 'The ECS deploy that never finished', level: 'Intermediate', time: '18:50',
+    alert: 'CodePipeline is stuck at Deploy for 40 minutes. ECS service "web" shows 2 running (old) and new tasks starting and stopping every minute.',
+    stages: [
+      { situation: 'Where do you look first?', choices: [
+        { label: 'aws ecs describe-services events and a stopped task\'s stoppedReason', best: true, cost: 1, out: 'service web: task 7f… stopped. stoppedReason: Task failed ELB health checks in target-group web-tg', note: 'The containers start, but the load balancer marks them unhealthy.' },
+        { label: 'Increase the task CPU and memory', cost: 3, out: 'Same failures with bigger tasks.', note: 'Resources were not the issue.' },
+      ] },
+      { situation: 'Health checks fail. What do you compare?', choices: [
+        { label: 'The health check path/port vs what the new image serves', best: true, cost: 1, out: 'Target group: GET /health on 8080 → 404\nNew app version moved health to /healthz', note: 'The new release changed the health endpoint; the target group still checks the old one.' },
+        { label: 'Open the security group to everyone', cost: 5, out: 'Still failing, and now the tasks are exposed.', note: 'A 404 means traffic arrives; the path is wrong.' },
+      ] },
+    ],
+    root: 'The new image moved its health endpoint from /health to /healthz, so the ALB marked every new task unhealthy and ECS kept replacing them.',
+    fix: 'Updated the target group health check path (in Terraform) and redeployed; the rollout completed.',
+    prevent: ['Enable the ECS deployment circuit breaker with rollback.', 'Keep the health check path in the same repo and review as the app.', 'Smoke-test new images before the deploy stage.'],
+    lesson: ['aws', 'regions-vpc'],
+  },
 ];
