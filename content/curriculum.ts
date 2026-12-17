@@ -10,6 +10,10 @@ import { tfMetaArguments } from './lessons/tf-meta-arguments';
 import { tfEnvironments } from './lessons/tf-environments';
 import { tfVpcProject } from './lessons/tf-vpc-project';
 import { tfExisting } from './lessons/tf-existing';
+import { monitoringSetup } from './lessons/monitoring-setup';
+import { awsCodepipeline } from './lessons/aws-codepipeline';
+import { ecsFargateCicd } from './lessons/ecs-fargate-cicd';
+import { devsecopsEks } from './lessons/devsecops-eks';
 import { tfInterview } from './lessons/tf-interview';
 import { tfModules } from './lessons/tf-modules';
 import { tfState } from './lessons/tf-state';
@@ -155,12 +159,15 @@ export const TRACKS: Track[] = [
     githubActions,
     deployStrategies,
     gitops,
+    devsecopsEks,
     cicdInterview,
   ] },
   { id: 'aws', name: 'AWS Cloud Basics', blurb: 'The cloud most teams run on.', color: '#c77700', tint: ['#fff5e0', '#2a1c04'], lessons: [
     regionsVpc,
     ec2S3Iam,
     eksEcs,
+    awsCodepipeline,
+    ecsFargateCicd,
     awsCost,
     awsInterview,
   ] },
@@ -189,6 +196,7 @@ export const TRACKS: Track[] = [
     grafana,
     alerting,
     logsTraces,
+    monitoringSetup,
     obsInterview,
   ] },
 ];
