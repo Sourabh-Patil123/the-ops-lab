@@ -4,6 +4,12 @@ import { logsTraces } from './lessons/logs-traces';
 import { alerting } from './lessons/alerting';
 import { grafana } from './lessons/grafana';
 import { prometheus } from './lessons/prometheus';
+import { tfFirstProject } from './lessons/tf-first-project';
+import { tfVariables } from './lessons/tf-variables';
+import { tfMetaArguments } from './lessons/tf-meta-arguments';
+import { tfEnvironments } from './lessons/tf-environments';
+import { tfVpcProject } from './lessons/tf-vpc-project';
+import { tfExisting } from './lessons/tf-existing';
 import { tfInterview } from './lessons/tf-interview';
 import { tfModules } from './lessons/tf-modules';
 import { tfState } from './lessons/tf-state';
@@ -160,8 +166,14 @@ export const TRACKS: Track[] = [
   ] },
   { id: 'terraform', name: 'Terraform', blurb: 'Infrastructure written as code.', color: '#0f8a63', tint: ['#e6f7f0', '#08261c'], lessons: [
     tfPlan,
+    tfFirstProject,
+    tfVariables,
+    tfMetaArguments,
     tfState,
+    tfEnvironments,
     tfModules,
+    tfVpcProject,
+    tfExisting,
     tfInterview,
   ] },
   { id: 'ansible', name: 'Ansible', blurb: 'Configure many servers the same way, every time.', color: '#b4232a', tint: ['#fdecec', '#2b0c0d'], lessons: [

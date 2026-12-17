@@ -21,14 +21,14 @@ npm run build      # static site in ./out
 
 | # | Track | Ready now |
 |---|-------|-----------|
-| 1 | Linux | All 5 lessons (complete) |
+| 1 | Linux | All 13 lessons (complete) |
 | 2 | Networking | All 5 lessons (complete) |
-| 3 | Git | All 4 lessons (complete) |
+| 3 | Git | All 8 lessons (complete) |
 | 4 | Docker | All 9 lessons (complete) |
 | 5 | Kubernetes | All 11 lessons (complete) |
-| 6 | CI/CD | All 5 lessons (complete) |
+| 6 | CI/CD | All 11 lessons (complete) |
 | 7 | AWS Cloud Basics | All 5 lessons (complete) |
-| 8 | Terraform | All 4 lessons (complete) |
+| 8 | Terraform | All 10 lessons (complete) |
 | 9 | Ansible | All 6 lessons (complete) |
 | 10 | Prometheus & Grafana | All 5 lessons (complete) |
 
@@ -51,6 +51,7 @@ Each track runs Beginner → Intermediate → Interview prep. The full lesson li
 - **Done:** Docker stage 1 from lectures 86-91: 4 new Docker lessons (why containers, running containers, Dockerfile build and push, Swarm with a Jenkins deploy). Site total: 72 lessons.
 - **Done:** Kubernetes stage 2 from lectures 92-99: 5 new lessons (first cluster with minikube/kops/namespaces, workloads incl. Jobs/CronJobs/DaemonSets, Services and Ingress, storage/resources/HPA/quotas, scheduling/sidecars/RBAC/Argo CD). Site total: 77 lessons.
 - **Done:** Docker + Kubernetes stage 3: about 50 new Playground commands (docker tag/login/push/history/stats/kill/attach/system prune, Swarm services and stacks; kubectl contexts, set image, rollout history, ReplicaSets, endpoints, HPA, CronJobs, DaemonSets, PVCs, RBAC can-i, taints, plus a broken "shop" namespace to fix), 4 new labs (27 total), 31 new interview questions (Docker 40, Kubernetes 41), 3 new scenarios (18 total), 39 new exam questions on the new topics (Docker 58, Kubernetes 61), and Docker and kubectl tabs on the Commands page (29 + 28 commands).
+- **Done:** Terraform stage 1 from lectures 101-107: 6 new lessons (first project done safely, variables/types/functions, count/for_each/lifecycle, workspaces and remote state, VPC + ALB project, existing infrastructure). Site total: 83 lessons.
 - **Next:** more scenarios per topic; flashcards for commands; sign-up and accounts (update the Privacy Policy first)
 - **Phase 4:** playground, hands-on labs, certification, team/student dashboards.
 

@@ -341,3 +341,6 @@ b.m-knew{color:#2f9e5b}b.m-shaky{color:#d08a18}b.m-no{color:#c0262c}
 .cref-ex .btn{min-height:32px;padding:5px 10px;font-size:13px;white-space:nowrap;text-decoration:none}
 .cref-tip{color:var(--mute);font-size:13.5px!important}
 @media(max-width:600px){.cref-grid{grid-template-columns:1fr}}
+/* long stat values wrap instead of running into the next tile; blank lines in code keep their height */
+.cmd div:empty{min-height:1em}
+@media(max-width:820px){.stat b{display:block;white-space:normal;overflow-wrap:anywhere;font-size:15px;line-height:1.25}}
