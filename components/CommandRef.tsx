@@ -4,13 +4,13 @@ import Link from 'next/link';
 import Header from './Header';
 import { COMMAND_GROUPS } from '@/content/commands';
 
-const NAMES = { linux: 'Linux', git: 'Git', docker: 'Docker', k8s: 'kubectl', ansible: 'Ansible' } as const;
-const LEARN = { linux: '/learn/linux/first-hour/', git: '/learn/git/git-basics/', docker: '/learn/docker/docker-run/', k8s: '/learn/kubernetes/k8s-workloads/', ansible: '/learn/ansible/ansible-intro/' } as const;
+const NAMES = { linux: 'Linux', git: 'Git', docker: 'Docker', k8s: 'kubectl', ansible: 'Ansible', tf: 'Terraform', aws: 'AWS CLI' } as const;
+const LEARN = { linux: '/learn/linux/first-hour/', git: '/learn/git/git-basics/', docker: '/learn/docker/docker-run/', k8s: '/learn/kubernetes/k8s-workloads/', ansible: '/learn/ansible/ansible-intro/', tf: '/learn/terraform/tf-first-project/', aws: '/learn/aws/regions-vpc/' } as const;
 export default function CommandRef() {
   const [q, setQ] = useState('');
   const [g, setG] = useState('all');
-  const [topic, setTopic] = useState<'linux' | 'git' | 'ansible' | 'docker' | 'k8s'>('linux');
-  useEffect(() => { try { const tq = new URLSearchParams(window.location.search).get('topic'); if (tq === 'git' || tq === 'ansible' || tq === 'docker' || tq === 'k8s') setTopic(tq); } catch {} }, []);
+  const [topic, setTopic] = useState<'linux' | 'git' | 'ansible' | 'docker' | 'k8s' | 'tf' | 'aws'>('linux');
+  useEffect(() => { try { const tq = new URLSearchParams(window.location.search).get('topic'); if (tq === 'git' || tq === 'ansible' || tq === 'docker' || tq === 'k8s' || tq === 'tf' || tq === 'aws') setTopic(tq); } catch {} }, []);
   const TG = COMMAND_GROUPS.filter((x) => (x.topic ?? 'linux') === topic);
   const total = TG.reduce((n, x) => n + x.cmds.length, 0);
   const groups = useMemo(() => {
@@ -29,7 +29,7 @@ export default function CommandRef() {
           </div>
         </div>
         <div className="iq-modes" role="tablist" style={{ marginTop: 4 }}>
-          {(['linux', 'git', 'docker', 'k8s', 'ansible'] as const).map((t) => <button key={t} role="tab" aria-selected={topic === t} className={topic === t ? 'on' : ''} onClick={() => { setTopic(t); setG('all'); setQ(''); }}>{NAMES[t]}</button>)}
+          {(['linux', 'git', 'docker', 'k8s', 'ansible', 'tf', 'aws'] as const).map((t) => <button key={t} role="tab" aria-selected={topic === t} className={topic === t ? 'on' : ''} onClick={() => { setTopic(t); setG('all'); setQ(''); }}>{NAMES[t]}</button>)}
         </div>
         <div className="cref-bar">
           <input type="search" placeholder="Search commands, e.g. disk, permissions, sed…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search commands" />

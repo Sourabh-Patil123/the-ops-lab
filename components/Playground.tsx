@@ -5,6 +5,7 @@ import type { Lab } from '@/content/labs';
 import { makeLinux, LINUX_HELP } from './sim-linux';
 import { makeGit } from './sim-git';
 import { makeAnsible } from './sim-ansible';
+import { makeTerraform } from './sim-terraform';
 import { newWorld, net, NET_CMDS, NET_HELP, ci, CI_CMDS, CI_HELP, aws, AWS_HELP, obs, OBS_CMDS, OBS_HELP } from './sim-extra';
 
 type Mode = 'linux' | 'docker' | 'k8s' | 'git' | 'tf' | 'net' | 'ci' | 'aws' | 'obs' | 'ansible';
@@ -59,9 +60,13 @@ const MODES: { id: Mode; label: string; prompt: string; hint: string; tries: [st
     ['git log --oneline', 'compact history'], ['git log --stat -1', 'files in the last commit'], ['git show HEAD~1', 'open one commit'], ['git blame app.py', 'who changed each line'], ['git commit --amend -m "Raise timeout to 45s"', 'fix the last message'],
     ['git stash', 'park your edits'], ['git stash pop', 'bring them back'], ['git switch -c feature', 'new branch'], ['git rebase -i HEAD~2', 'reword / squash / drop'], ['git reset --soft HEAD~1', 'undo a commit, keep changes'],
     ['git fetch', 'download teammates\' work'], ['git pull --rebase', 'get it and replay yours on top'], ['git push', 'upload'], ['git log --oneline --graph --all', 'every branch'], ['git reflog', 'everywhere HEAD has been'] ] },
-  { id: 'tf', label: 'Terraform', prompt: 'ops@opslab', hint: 'A pretend Terraform project that builds a VPC and an S3 bucket.', tries: [
-    ['terraform init', 'download providers'], ['terraform fmt', 'tidy the code'], ['terraform validate', 'check syntax'], ['terraform plan', 'preview changes'], ['terraform apply', 'make it real'],
-    ['terraform state list', 'what Terraform manages'], ['terraform output', 'show outputs'], ['terraform plan', 'plan again: no changes'], ['terraform destroy', 'remove everything'] ] },
+  { id: 'tf', label: 'Terraform', prompt: 'ec2-user@tf', hint: 'A pretend Terraform project: VPC, subnets, web servers and a bucket, with workspaces, an S3 backend, drift, a stuck lock and an import to try.', tries: [
+    ['ls', 'the project files'], ['cat main.tf', 'what it builds'], ['terraform plan', 'before init (fails)'], ['terraform init', 'providers + lock file'], ['terraform fmt -check', 'formatting check'], ['terraform fmt', 'fix formatting'], ['terraform validate', 'check the code'],
+    ['terraform plan -out=tfplan', 'save a plan'], ['terraform apply tfplan', 'apply exactly that'], ['terraform plan', 'again: no changes'], ['terraform state list', 'what is managed'], ['terraform output', 'IDs'],
+    ['terraform plan -var instance_count=3', 'scale to 3'], ['./console-change.sh', 'someone edits the console'], ['terraform plan -refresh-only', 'see the drift'], ['terraform apply', 'put it back'],
+    ["terraform apply -replace='aws_instance.web[1]'", 'rebuild one server'], ['mv import.tf.example import.tf', 'adopt a hand-made server'], ['terraform plan -generate-config-out=generated.tf', 'write its code'], ['terraform apply', 'import it'],
+    ['terraform workspace new prod', 'a prod environment'], ['terraform plan -var-file=prod.tfvars', '3 × t3.medium'], ['terraform workspace select default', 'back to default'],
+    ['mv backend.tf.example backend.tf', 'move state to S3'], ['terraform init -migrate-state', 'migrate it'], ['./crashed-apply.sh', 'a CI run dies'], ['terraform plan', 'locked!'], ['terraform force-unlock 6f2b9c1e-4d3a-8e7f-a1b2-c3d4e5f60718', 'after checking'] ] },
   { id: 'net', label: 'Networking', prompt: 'ops@web-1', hint: 'Troubleshoot pretend hosts: api.shop.local, db.shop.local, shop.example.com.', tries: [
     ['ip a', 'my IP address'], ['ping api.shop.local', 'is the host up?'], ['dig api.shop.local', 'DNS lookup'], ['dig nope.shop.local', 'a name that does not exist'], ['curl http://api.shop.local:8080/health', 'call the API'],
     ['ss -tlnp', 'which ports are listening'], ['curl -v http://api.shop.local:8081/health', 'verbose request'], ['curl -I https://shop.example.com', 'headers only'], ['nc -zv db.shop.local 5432', 'test a port'], ['traceroute shop.example.com', 'the route there'] ] },
@@ -110,7 +115,7 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
   const inRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: 'nearest' }); }, [lines, mode]);
-  useEffect(() => { if (lab) return; try { const sp = new URLSearchParams(window.location.search); const q = sp.get('run'); const mq = sp.get('mode'); const md = (['git', 'ansible', 'docker', 'k8s'].includes(mq || '') ? mq : 'linux') as Mode; (sp.get('setup') || '').split('\n').filter(Boolean).forEach((c) => (md === 'git' ? gitSim.current.exec(c) : md === 'ansible' ? ansRef.current!.exec(c) : runRef.current?.(c, true))); if (q) { setMode(md); setInput(q); setWhy('Press Enter to run "' + q + '". The panel will explain what happened.'); setTimeout(() => inRef.current?.focus(), 50); } } catch {} }, [lab]);
+  useEffect(() => { if (lab) return; try { const sp = new URLSearchParams(window.location.search); const q = sp.get('run'); const mq = sp.get('mode'); const md = (['git', 'ansible', 'docker', 'k8s', 'tf', 'aws'].includes(mq || '') ? mq : 'linux') as Mode; (sp.get('setup') || '').split('\n').filter(Boolean).forEach((c) => (md === 'git' ? gitSim.current.exec(c) : md === 'ansible' ? ansRef.current!.exec(c) : md === 'tf' ? tfSim.current!.exec(c) : runRef.current?.(c, true))); if (q) { setMode(md); setInput(q); setWhy('Press Enter to run "' + q + '". The panel will explain what happened.'); setTimeout(() => inRef.current?.focus(), 50); } } catch {} }, [lab]);
   useEffect(() => {
   const m = MODES.find((x) => x.id === mode)!;
     if (!lines[mode].length) setLines((L) => ({ ...L, [mode]: [{ t: 'note', s: `${m.hint} Type "help" for commands.` }] }));
@@ -375,23 +380,9 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
     }
   };
 
-  const terraform = (a: string[]): Res => {
-    const t = tf.current; const [sub] = a;
-    const planOut = '  # aws_vpc.main will be created\n  + resource "aws_vpc" "main" {\n      + cidr_block = "10.0.0.0/16"\n    }\n  # aws_s3_bucket.logs will be created\n  + resource "aws_s3_bucket" "logs" {\n      + bucket = "shop-logs-prod"\n    }\n\nPlan: 2 to add, 0 to change, 0 to destroy.';
-    const need = { out: 'Error: Inconsistent dependency lock file\n  Run "terraform init" to install providers.', err: true, why: 'Run terraform init first: it downloads the AWS provider.' };
-    switch (sub) {
-      case undefined: case 'help': return { out: 'terraform init | fmt | validate | plan | apply | state list | output | destroy', why: 'The core Terraform workflow from the Terraform track.' };
-      case 'init': t.init = true; return { out: 'Initializing the backend...\nInitializing provider plugins...\n- Installing hashicorp/aws v5.80.0...\n\nTerraform has been successfully initialized!', why: 'init downloads providers, writes the lock file and sets up the state backend. Run it once per checkout.' };
-      case 'fmt': return { out: 'main.tf', why: 'fmt rewrites files to the standard style and lists the ones it changed. Run fmt -check in CI.' };
-      case 'validate': return t.init ? { out: 'Success! The configuration is valid.', why: 'validate checks syntax and references without touching the cloud.' } : need;
-      case 'plan': if (!t.init) return need; return t.applied ? { out: 'No changes. Your infrastructure matches the configuration.', why: 'Code, state and the real cloud all agree, so there is nothing to do.' } : { out: planOut, why: 'plan compares code, state and reality, then shows what it would do. + create, ~ update, - destroy. Nothing has changed yet.' };
-      case 'apply': if (!t.init) return need; if (t.applied) return { out: 'No changes. Your infrastructure matches the configuration.\n\nApply complete! Resources: 0 added, 0 changed, 0 destroyed.', why: 'Already applied, so nothing to do.' }; t.applied = true; return { out: planOut + '\n\naws_vpc.main: Creating...\naws_s3_bucket.logs: Creating...\naws_s3_bucket.logs: Creation complete after 2s [id=shop-logs-prod]\naws_vpc.main: Creation complete after 3s [id=vpc-0a1b2c3d]\n\nApply complete! Resources: 2 added, 0 changed, 0 destroyed.\n\nOutputs:\nvpc_id = "vpc-0a1b2c3d"', why: 'apply runs the plan against the cloud APIs and records every new resource ID in the state file. (On a real run it asks you to type yes first.)' };
-      case 'state': return t.applied ? { out: 'aws_s3_bucket.logs\naws_vpc.main', why: 'state list shows every resource Terraform manages. state show NAME prints its details.' } : { out: '(no resources in state)', why: 'Nothing has been applied yet, so state is empty.' };
-      case 'output': return t.applied ? { out: 'vpc_id = "vpc-0a1b2c3d"', why: 'output prints values the code exposes, for people or other Terraform code.' } : { out: 'Warning: No outputs found', why: 'Outputs appear after apply.' };
-      case 'destroy': if (!t.applied) return { out: 'No changes. No objects need to be destroyed.', why: 'Nothing exists yet.' }; t.applied = false; return { out: '  - aws_s3_bucket.logs\n  - aws_vpc.main\nPlan: 0 to add, 0 to change, 2 to destroy.\n\nDestroy complete! Resources: 2 destroyed.', why: 'destroy deletes everything in state. Real Terraform asks for confirmation; never run it against production by accident.' };
-      default: return { out: `Terraform has no command named "${sub}".`, err: true, why: 'Type terraform help to see what is supported.' };
-    }
-  };
+  const tfSim = useRef<ReturnType<typeof makeTerraform> | null>(null);
+  if (!tfSim.current) tfSim.current = makeTerraform();
+  const terraform = (a: string[]): Res => tfSim.current!.exec('terraform ' + a.join(' '));
 
   const run = (raw: string, silent = false) => {
     const cmd = raw.trim(); if (!cmd) return;
@@ -416,6 +407,8 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
       res = gitSim.current.exec(cmd);
     } else if (mode === 'ansible') {
       res = ansRef.current!.exec(cmd);
+    } else if (mode === 'tf') {
+      res = tfSim.current!.exec(cmd);
     } else if (segs.length > 1 && /^docker\s+login\b/.test(segs[segs.length - 1])) {
       res = docker(tok(segs[segs.length - 1]).slice(1));
     } else if (segs.length > 1) {
@@ -508,7 +501,7 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
             <div className="tries">
               {m.tries.map(([c, d]) => <button key={c} onClick={() => fill(c)}><code>{c}</code><small>{d}</small></button>)}
             </div></>}
-            <button className="btn" style={{ marginTop: 12, width: '100%' }} onClick={() => { fs.current = initFS(); cwd.current = '/home/ops'; ctrs.current = []; pods.current = [0, 1, 2].map(() => ({ name: pname(), ready: true })); repo.current = { branch: 'main', branches: ['main'], staged: [], modified: ['app.py', 'README.md'], log: { main: ['7b3d0a1 Add cart', 'c1e2f90 Initial commit'] }, ahead: 0 }; tf.current = { init: false, applied: false }; world.current = newWorld(); lxRef.current = mkLx(); gitSim.current = makeGit(); setLines(EMPTY()); setStep(0); setShowHint(false); setWhy('Everything was reset to the starting state.'); }}>{lab ? 'Restart lab' : 'Reset playground'}</button>
+            <button className="btn" style={{ marginTop: 12, width: '100%' }} onClick={() => { fs.current = initFS(); cwd.current = '/home/ops'; ctrs.current = []; pods.current = [0, 1, 2].map(() => ({ name: pname(), ready: true })); repo.current = { branch: 'main', branches: ['main'], staged: [], modified: ['app.py', 'README.md'], log: { main: ['7b3d0a1 Add cart', 'c1e2f90 Initial commit'] }, ahead: 0 }; tf.current = { init: false, applied: false }; world.current = newWorld(); lxRef.current = mkLx(); gitSim.current = makeGit(); tfSim.current = makeTerraform(); ansRef.current = makeAnsible(); setLines(EMPTY()); setStep(0); setShowHint(false); setWhy('Everything was reset to the starting state.'); }}>{lab ? 'Restart lab' : 'Reset playground'}</button>
           </aside>
         </div>
       </div>

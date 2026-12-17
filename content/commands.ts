@@ -1,6 +1,6 @@
 // Linux command reference: what each command does, why you use it, an example, and a tip.
 export type Cmd = { c: string; what: string; ex: string; tip?: string; setup?: string[] };
-export type CmdGroup = { id: string; name: string; intro: string; cmds: Cmd[]; topic?: 'linux' | 'git' | 'ansible' | 'docker' | 'k8s' };
+export type CmdGroup = { id: string; name: string; intro: string; cmds: Cmd[]; topic?: 'linux' | 'git' | 'ansible' | 'docker' | 'k8s' | 'tf' | 'aws' };
 
 export const COMMAND_GROUPS: CmdGroup[] = [
   { id: 'basics', name: 'Basics & navigation', intro: 'Find out where you are, what is around you, and move through the single directory tree that starts at /.', cmds: [
@@ -243,5 +243,53 @@ export const COMMAND_GROUPS: CmdGroup[] = [
     { c: 'kubectl get ingress', what: 'HTTP routing rules by host and path.', ex: 'kubectl get ingress' },
     { c: 'kubectl label node', what: 'Labels a node so nodeSelector or affinity can target it.', ex: 'kubectl label node node-2 disk=ssd' },
     { c: 'kubectl taint nodes', what: 'Keeps pods off a node unless they tolerate the taint. A trailing - removes it.', ex: 'kubectl taint nodes node-3 gpu=true:NoSchedule' },
+  ] },
+  { id: 'tf-flow', topic: 'tf', name: 'Everyday workflow', intro: 'init once, then format, validate, plan to a file, and apply exactly that plan.', cmds: [
+    { c: 'terraform init', what: 'Downloads providers, writes .terraform.lock.hcl and sets up the backend. Run it again after changing providers or the backend.', ex: 'terraform init' },
+    { c: 'terraform fmt', what: 'Rewrites files to the standard style. -check only reports (for CI).', ex: 'terraform fmt -check', setup: ['terraform init'] },
+    { c: 'terraform validate', what: 'Checks syntax, types and references without contacting the cloud.', ex: 'terraform validate', setup: ['terraform init'] },
+    { c: 'terraform plan', what: 'Shows what would change: + create, ~ update, - destroy. -out saves it for apply.', ex: 'terraform plan -out=tfplan', setup: ['terraform init'] },
+    { c: 'terraform apply', what: 'Makes the changes. Given a saved plan file, applies exactly that plan with no new prompt.', ex: 'terraform apply tfplan', setup: ['terraform init', 'terraform plan -out=tfplan'] },
+    { c: 'terraform output', what: 'Prints output values; -json for scripts.', ex: 'terraform output', setup: ['terraform init', 'terraform apply -auto-approve'] },
+    { c: 'terraform destroy', what: 'Deletes everything in the current workspace\'s state. Check the workspace first.', ex: 'terraform destroy', setup: ['terraform init', 'terraform apply -auto-approve'] },
+  ] },
+  { id: 'tf-vars', topic: 'tf', name: 'Variables & environments', intro: 'Same code, different values: -var, tfvars files and workspaces.', cmds: [
+    { c: '-var', what: 'Sets one variable on the command line (overrides everything else).', ex: 'terraform plan -var instance_count=3', setup: ['terraform init'] },
+    { c: '-var-file', what: 'Loads values from a tfvars file, e.g. per environment.', ex: 'terraform plan -var-file=prod.tfvars', setup: ['terraform init'] },
+    { c: 'terraform workspace new', what: 'Creates a workspace with its own empty state and switches to it.', ex: 'terraform workspace new prod', setup: ['terraform init'] },
+    { c: 'terraform workspace list', what: 'Lists workspaces; * marks the current one.', ex: 'terraform workspace list', setup: ['terraform init', 'terraform workspace new prod'] },
+    { c: 'terraform workspace select', what: 'Switches workspace. Always check which one before apply.', ex: 'terraform workspace select default', setup: ['terraform init', 'terraform workspace new prod'] },
+    { c: 'terraform console', what: 'Evaluates expressions and functions against your code.', ex: 'terraform console' },
+  ] },
+  { id: 'tf-state', topic: 'tf', name: 'State', intro: 'Inspect and repair state with commands, never by editing the file.', cmds: [
+    { c: 'terraform state list', what: 'Every resource address Terraform manages.', ex: 'terraform state list', setup: ['terraform init', 'terraform apply -auto-approve'] },
+    { c: 'terraform state show', what: 'One resource\'s recorded attributes. Quote addresses with brackets.', ex: 'terraform state show aws_vpc.main', setup: ['terraform init', 'terraform apply -auto-approve'] },
+    { c: 'terraform state mv', what: 'Renames an address without touching the cloud (a moved block does this in code).', ex: 'terraform state mv aws_s3_bucket.logs aws_s3_bucket.app_logs', setup: ['terraform init', 'terraform apply -auto-approve'] },
+    { c: 'terraform state rm', what: 'Forgets a resource; it stays in AWS. The next plan wants to create it again.', ex: 'terraform state rm aws_s3_bucket.logs', setup: ['terraform init', 'terraform apply -auto-approve'] },
+    { c: 'terraform init -migrate-state', what: 'Copies existing state into a newly configured backend such as S3.', ex: 'terraform init -migrate-state', setup: ['terraform init', 'terraform apply -auto-approve', 'mv backend.tf.example backend.tf'] },
+    { c: 'terraform force-unlock', what: 'Removes a lock left by a crashed run. Only after confirming that run is dead.', ex: 'terraform force-unlock 6f2b9c1e-4d3a-8e7f-a1b2-c3d4e5f60718', setup: ['terraform init', './crashed-apply.sh'] },
+  ] },
+  { id: 'tf-fix', topic: 'tf', name: 'Drift, replace & import', intro: 'When reality and code disagree, or a resource was made by hand.', cmds: [
+    { c: 'plan -refresh-only', what: 'Shows changes made outside Terraform without proposing fixes (replaces terraform refresh).', ex: 'terraform plan -refresh-only', setup: ['terraform init', 'terraform apply -auto-approve', './console-change.sh'] },
+    { c: 'apply -replace', what: 'Destroys and recreates one resource, shown in the plan first (replaces terraform taint).', ex: "terraform apply -replace='aws_instance.web[1]'", setup: ['terraform init', 'terraform apply -auto-approve'] },
+    { c: '-target', what: 'Limits a plan to one address. For recovery only: run a full plan afterwards.', ex: 'terraform plan -target=aws_vpc.main', setup: ['terraform init'] },
+    { c: 'plan -generate-config-out', what: 'With an import block, writes the resource code for you to review.', ex: 'terraform plan -generate-config-out=generated.tf', setup: ['terraform init', 'mv import.tf.example import.tf'] },
+    { c: 'terraform import', what: 'Older one-at-a-time import from the CLI; needs the resource block first.', ex: 'terraform import aws_instance.legacy i-0legacy5a1b2c3d4', setup: ['terraform init', 'mv import.tf.example import.tf', 'terraform plan -generate-config-out=generated.tf', 'rm import.tf'] },
+  ] },
+  { id: 'aws-basics', topic: 'aws', name: 'Identity, S3 & EC2', intro: 'Check who you are first, then work with buckets and servers.', cmds: [
+    { c: 'aws sts get-caller-identity', what: 'Which account and role the CLI is using. Run it before anything that changes things.', ex: 'aws sts get-caller-identity' },
+    { c: 'aws s3 ls', what: 'Lists buckets, or objects with s3://BUCKET.', ex: 'aws s3 ls' },
+    { c: 'aws s3 mb', what: 'Makes a bucket. Names are global and lowercase.', ex: 'aws s3 mb s3://sourabh-backups-2026' },
+    { c: 'aws s3 cp', what: 'Uploads or downloads a file.', ex: 'aws s3 cp backup.tgz s3://sourabh-backups-2026/db/backup.tgz', setup: ['aws s3 mb s3://sourabh-backups-2026'] },
+    { c: 'aws ec2 describe-instances', what: 'Your servers and their state.', ex: 'aws ec2 describe-instances' },
+    { c: 'aws logs tail', what: 'Streams CloudWatch logs; --follow keeps watching.', ex: 'aws logs tail /ecs/web' },
+  ] },
+  { id: 'aws-containers', topic: 'aws', name: 'Containers & delivery', intro: 'ECR images, ECS services, secrets in Parameter Store and pipeline runs.', cmds: [
+    { c: 'aws ecr get-login-password', what: 'A 12-hour registry password; pipe it to docker login --password-stdin.', ex: 'aws ecr get-login-password' },
+    { c: 'aws ecr describe-images', what: 'Images in a repository and their tags.', ex: 'aws ecr describe-images --repository-name shop' },
+    { c: 'aws ecs describe-services', what: 'Desired vs running tasks, rollout state and recent events.', ex: 'aws ecs describe-services --cluster shop-cluster --services web' },
+    { c: 'aws ecs update-service', what: 'Starts a rolling deployment, e.g. to pick up a new image.', ex: 'aws ecs update-service --cluster shop-cluster --service web --force-new-deployment' },
+    { c: 'aws ssm get-parameter', what: 'Reads config or a SecureString secret (decrypted only for allowed roles).', ex: 'aws ssm get-parameter --name /shop/prod/db_password --with-decryption' },
+    { c: 'aws codepipeline list-pipeline-executions', what: 'Recent pipeline runs and which commit triggered them.', ex: 'aws codepipeline list-pipeline-executions --pipeline-name shop' },
   ] },
 ];
