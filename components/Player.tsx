@@ -39,7 +39,7 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
   const [open, setOpen] = useState<Record<string, boolean>>({ [trackId]: true });
   const [done, mark] = useDone();
   const svgRef = useRef<SVGSVGElement>(null);
-  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const run = useRef(0); // bumps on every scene/sentence change so stale callbacks are ignored
 
   const s = scenes[si];

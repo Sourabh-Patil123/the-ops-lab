@@ -10,8 +10,11 @@ export function generateStaticParams() {
 }
 const plain = (h: string) => h.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
 
-export function generateMetadata({ params }: { params: { track: string; lesson: string } }): Metadata {
-  const { lesson, track } = findLesson(params.track, params.lesson);
+type Params = Promise<{ track: string; lesson: string }>;
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const p = await params;
+  const { lesson, track } = findLesson(p.track, p.lesson);
   if (!lesson || !track) return { title: 'The Ops Lab' };
   const title = `${lesson.t} · ${track.name} · The Ops Lab`;
   // description: what the lesson teaches, else its first scene's narration
@@ -20,8 +23,9 @@ export function generateMetadata({ params }: { params: { track: string; lesson: 
   const url = `/learn/${track.id}/${lesson.id}/`;
   return { title, description, alternates: { canonical: url }, openGraph: { type: 'article', title, description, url, siteName: 'The Ops Lab', images: [OG] }, twitter: { card: 'summary_large_image', title, description, images: ['/og.png'] } };
 }
-export default function Page({ params }: { params: { track: string; lesson: string } }) {
-  const { lesson } = findLesson(params.track, params.lesson);
+export default async function Page({ params }: { params: Params }) {
+  const p = await params;
+  const { lesson } = findLesson(p.track, p.lesson);
   if (!lesson?.scenes) notFound();
-  return <Player key={`${params.track}/${params.lesson}`} trackId={params.track} lessonId={params.lesson} />;
+  return <Player key={`${p.track}/${p.lesson}`} trackId={p.track} lessonId={p.lesson} />;
 }
