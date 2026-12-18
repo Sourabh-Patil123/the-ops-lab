@@ -3,13 +3,14 @@
 // the part matched in a sentence), the part being explained glows, and terminal lines type themselves out.
 // scripts/make-video.mts uses the same rules (written out again there, because it runs inside a page).
 
-type Part = {
-  el: SVGElement; d: number; words: string[]; dot: boolean; path: string | null;
-  k: number; at: number;                 // sentence index, and seconds into that sentence
+export type Part = {
+  el: SVGElement; d: number; head: string[]; words: string[]; dot: boolean; path: string | null;
+  t: number;                             // seconds from the start of the narration
+  k: number; at: number;                 // the same moment as: sentence index, seconds into it
   shown: boolean;
 };
 
-const STOP = new Set(['the', 'and', 'for', 'you', 'your', 'with', 'that', 'this', 'are', 'from', 'into', 'its', 'not', 'one', 'all', 'can', 'out', 'has', 'new', 'yes']);
+const STOP = new Set(['the', 'and', 'for', 'you', 'your', 'with', 'that', 'this', 'are', 'from', 'into', 'its', 'not', 'one', 'all', 'can', 'out', 'has', 'new', 'yes', 'com', 'org', 'net', 'www', 'http', 'https']);
 /** words of 3+ letters; "web.yaml" also counts as "web" and "yaml" */
 export const words = (t: string) => (t.toLowerCase().match(/[a-z0-9][a-z0-9.:/-]*/g) || [])
   .flatMap((w) => [w.replace(/[.:/-]+$/, ''), ...w.split(/[.:/-]+/)]).filter((w, k, a) => w.length >= 3 && a.indexOf(w) === k);
@@ -40,55 +41,67 @@ export type Stage = {
   stop: () => void;
 };
 
-export function stage(svg: SVGSVGElement, sentences: string[], rate: number): Stage {
-  const kids = [...svg.children] as SVGElement[];
-  const parts: Part[] = kids.map((el) => {
+/**
+ * When each part of a scene's SVG should appear, given when each sentence starts and how long it lasts.
+ * A part appears at the first mention of its heading (or, failing that, of any word on it); a part
+ * nobody mentions keeps its place in the build. Arrows appear once both their ends are there, moving
+ * dots with the parts on their path. The first part is there from the start.
+ */
+export function timeline(svg: SVGSVGElement, sentences: string[], starts: number[], dur: number[], title = '') {
+  const topic = new Set(words(title));    // the scene's subject ("terraform plan") is said early and often: not a cue
+  const parts: Part[] = ([...svg.children] as SVGElement[]).map((el) => {
     const motion = el.querySelector('animateMotion');
+    const texts = el.tagName === 'text' ? [el] : [...el.querySelectorAll('text')];
     return {
       el, d: delayOf(el) ?? delayOf(el.querySelector('[style*="--d"]')) ?? (motion ? parseFloat(motion.getAttribute('begin') || '0') : 0),
-      dot: el.tagName === 'circle' && !!motion, path: motion?.getAttribute('path') ?? (el.tagName === 'path' ? el.getAttribute('d') : null),
-      words: words(textOf(el)).filter((w) => !STOP.has(w)), k: 0, at: 0, shown: false,
+      dot: el.tagName === 'circle' && !!motion, path: motion?.getAttribute('path') ?? (el.tagName === 'path' || el.tagName === 'line' ? el.getAttribute('d') ?? `M${el.getAttribute('x1')} ${el.getAttribute('y1')} L${el.getAttribute('x2')} ${el.getAttribute('y2')}` : null),
+      head: words(texts[0]?.textContent || '').filter((w) => !STOP.has(w)),
+      words: words(textOf(el)).filter((w) => !STOP.has(w)), t: 0, k: 0, at: 0, shown: false,
     };
   });
-
-  // --- when each part appears: (sentence, seconds into it), never earlier than the part before it ---
-  const dur = sentences.map((s) => sentenceSeconds(s, rate));
-  const starts = dur.map((_, k) => dur.slice(0, k).reduce((a, b) => a + b, 0));
-  const total = dur.reduce((a, b) => a + b, 0);
-  const toAbs = (k: number, at: number) => starts[k] + at;
-  const fromAbs = (t: number) => { let k = 0; while (k + 1 < starts.length && starts[k + 1] <= t) k++; return { k, at: Math.max(0, t - starts[k]) }; };
+  const end = starts[starts.length - 1] + dur[dur.length - 1], begin = starts[0];
   const spoken = sentences.flatMap((s, k) => { const w = words(s); return w.map((x, j) => ({ w: x, t: starts[k] + (dur[k] * j) / Math.max(1, w.length) })); });
+  const first = (ws: string[]) => { const own = ws.filter((w) => !topic.has(w)); return own.length ? spoken.find((x) => own.includes(x.w))?.t : undefined; };
 
   const order = parts.filter((p) => !p.dot).sort((a, b) => a.d - b.d);
   const maxD = Math.max(0.1, ...order.map((p) => p.d));
-  const time = new Map<Part, number>();
-  let prev = 0, cursor = 0;
+  let prev = begin;
   for (const p of order) {
-    const fallback = (p.d / maxD) * total * 0.85;
-    let hit = -1;
-    for (let j = cursor; j < spoken.length && hit < 0; j++) if (p.words.includes(spoken[j].w)) hit = j;
-    if (hit >= 0 && spoken[hit].t > fallback + total * 0.25) hit = -1;   // probably a later mention: keep its place
-    if (hit >= 0) cursor = hit;
-    let t = Math.max(prev, Math.min(hit >= 0 ? spoken[hit].t - 0.3 : Math.max(prev, fallback), total - 0.5));
-    if (p === order[0]) t = 0;                                          // never start on an empty picture
-    time.set(p, t); prev = t;
+    const hit = first(p.head) ?? first(p.words);
+    p.t = hit !== undefined ? Math.max(begin, hit - 0.3) : Math.max(prev, begin + (p.d / maxD) * (end - begin) * 0.85);
+    p.t = Math.min(p.t, end - 0.5);
+    if (p === order[0]) p.t = begin;                                   // never start on an empty picture
+    prev = p.t;
   }
-  for (let j = order.length - 1; j >= 0; j--) {                        // an arrow appears just before what it leads to
-    const p = order[j], next = order.slice(j + 1).find((q) => q.words.length);
-    if (!p.words.length && next && time.get(next)! - time.get(p)! > 0.6) time.set(p, Math.max(time.get(p)!, time.get(next)! - 0.4));
-  }
-  for (const p of parts.filter((x) => x.dot)) {                         // a moving dot with the parts on its path
-    const nums = (p.path || '').match(/-?[\d.]+/g)?.map(Number) ?? [];
+  const box = (q: Part) => (q.el as unknown as SVGGraphicsElement).getBBox();
+  const touching = (path: string | null) => {
+    const nums = (path || '').match(/-?[\d.]+/g)?.map(Number) ?? [];
     const pts = nums.flatMap((n, j) => (j % 2 ? [] : [[n, nums[j + 1]]]));
-    const near = order.filter((q) => { const b = (q.el as SVGGraphicsElement).getBBox(); return q.words.length && pts.some(([x, y]) => x >= b.x - 14 && x <= b.x + b.width + 14 && y >= b.y - 14 && y <= b.y + b.height + 14); });
-    const arrow = order.find((q) => q.path && q.path === p.path);
-    time.set(p, Math.max(arrow ? time.get(arrow)! + 0.3 : 0, ...near.map((q) => time.get(q)! + 0.3)));
+    return order.filter((q) => { if (!q.words.length) return false; const b = box(q); return pts.some(([x, y]) => x >= b.x - 16 && x <= b.x + b.width + 16 && y >= b.y - 16 && y <= b.y + b.height + 16); });
+  };
+  for (let j = order.length - 1; j >= 0; j--) {
+    const p = order[j]; if (p.words.length) continue;
+    const ends = p.path ? touching(p.path) : [];
+    if (ends.length) { const ts = ends.map((q) => q.t); p.t = Math.max(Math.min(...ts), Math.max(...ts) - 0.4); continue; }   // an arrow, once what it joins is there
+    const next = order.slice(j + 1).find((q) => q.words.length);                     // a frame or zone, just before what it holds
+    if (next) p.t = Math.max(begin, Math.min(p.t, next.t - 0.4));
   }
-  for (const p of parts) { const { k, at } = fromAbs(time.get(p) ?? 0); p.k = k; p.at = at; }
-  // what glows: a part with words, plus the arrows and dots that appear with it
-  const lit = order.filter((p) => p.words.length);
+  for (const p of parts.filter((x) => x.dot)) {
+    const near = touching(p.path), arrow = order.find((q) => q.path && q.path === p.path);
+    p.t = Math.max(arrow ? arrow.t + 0.3 : begin, ...near.map((q) => q.t + 0.3));
+  }
+  for (const p of parts) { let k = 0; while (k + 1 < starts.length && starts[k + 1] <= p.t) k++; p.k = k; p.at = Math.max(0, p.t - starts[k]); }
+  // what glows: a part with words, with the arrows and dots that appear with it
+  const lit = [...order].filter((p) => p.words.length).sort((a, b) => a.t - b.t);
   const group = new Map<Part, Part>();
-  for (const p of parts) if (!p.words.length) group.set(p, lit.find((q) => time.get(q)! >= time.get(p)! - 0.05) ?? lit[lit.length - 1]);
+  for (const p of parts) if (!p.words.length) group.set(p, lit.find((q) => q.t >= p.t - 0.05) ?? lit[lit.length - 1]);
+  return { parts, order, lit, group };
+}
+
+export function stage(svg: SVGSVGElement, sentences: string[], rate: number, title = ''): Stage {
+  const dur = sentences.map((s) => sentenceSeconds(s, rate));
+  const starts = dur.map((_, k) => dur.slice(0, k).reduce((a, b) => a + b, 0));
+  const { parts, group } = timeline(svg, sentences, starts, dur, title);
 
   // --- driving it: CSS animations are held, then released at their moment ---
   let paused = false;

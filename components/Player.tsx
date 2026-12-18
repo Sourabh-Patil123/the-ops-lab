@@ -83,7 +83,7 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
     const el = svgRef.current;
     if (!playing || staged.current || sent !== 0 || !el) return;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-    try { staged.current = stage(el, sentences, rate); } catch { staged.current = null; }
+    try { staged.current = stage(el, sentences, rate, s.t); } catch { staged.current = null; }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, si]);
   useEffect(() => () => { staged.current?.stop(); staged.current = null; }, [si]);

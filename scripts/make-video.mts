@@ -6,13 +6,14 @@
 // Needs: `npm run build` once (the video reuses the site's CSS), ffmpeg on the PATH, the Heart
 // narration in public/voice (npm run voice), and a Chromium for Playwright (npx playwright install chromium).
 //
-// How it is timed: the diagram's parts appear in their usual order, but each one waits until the
+// How it is timed (lib/stage.ts, the same rules as the lesson player): each part waits until the
 // narration mentions it (a word on the part matched in a sentence), so the picture follows the voice.
 // The part being talked about glows, terminal lines type themselves out, and a closing card ends it.
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { buildSync } from 'esbuild';
 import { chromium } from 'playwright';
 import { READY } from '../content/curriculum';
 import { RECORDED_VOICES, clipId, sentencesOf } from '../lib/narration';
@@ -46,6 +47,8 @@ function siteCss() {
   return files.map((f) => readFileSync(f, 'utf8')).join('\n');
 }
 const css = siteCss();
+// lib/stage.ts, bundled for the page, so videos time their diagrams exactly like the site
+const stageJs = buildSync({ entryPoints: [join(ROOT, 'lib', 'stage.ts')], bundle: true, format: 'iife', globalName: 'Stage', write: false, target: 'es2022' }).outputFiles[0].text;
 const icon = readFileSync(join(ROOT, 'app', 'icon.svg'), 'utf8');
 const seconds = (file: string) => parseFloat(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', file]).toString());
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
@@ -84,85 +87,41 @@ body.v .cap2 span{font-size:26px}
 </body></html>`;
 }
 
-// Runs in the page: works out when each part appears and glows, from the narration's timing.
+// Runs in the page: when each part appears and glows (the same rules as the site, from lib/stage.ts).
 type Cue = { text: string; start: number; end: number };
-function plan({ cues }: { cues: Cue[] }) {
+function plan({ cues, title }: { cues: Cue[]; title: string }) {
   const svg = document.getElementById('d') as unknown as SVGSVGElement;
-  // words of 3+ letters; "web.yaml" also counts as "web" and "yaml"
-  const words = (t: string) => (t.toLowerCase().match(/[a-z0-9][a-z0-9.:/-]*/g) || []).flatMap((w) => [w.replace(/[.:/-]+$/, ''), ...w.split(/[.:/-]+/)]).filter((w, k, a) => w.length >= 3 && a.indexOf(w) === k);
-  const textOf = (el: Element) => (el.tagName === 'text' ? [el] : [...el.querySelectorAll('text')]).map((x) => x.textContent || '').join(' ');
-  const STOP = new Set(['the', 'and', 'for', 'you', 'your', 'with', 'that', 'this', 'are', 'from', 'into', 'its', 'not', 'one', 'all', 'can', 'out', 'has', 'new', 'yes']);
-  const delayOf = (el: Element) => { const m = (el.getAttribute('style') || '').match(/--d:\s*([\d.]+)/); return m ? parseFloat(m[1]) : null; };
-  const narrStart = cues[0].start, narrEnd = cues[cues.length - 1].end;
+  const S = (window as unknown as { Stage: typeof import('../lib/stage') }).Stage;
+  const { parts, lit, group } = S.timeline(svg, cues.map((c) => c.text), cues.map((c) => c.start), cues.map((c) => c.end - c.start - 0.3), title);
+  const narrEnd = cues[cues.length - 1].end;
+  const index = new Map(parts.map((p, i) => [p, i]));
 
-  // top-level parts, in the order the lesson builds them
-  const parts = [...svg.children].map((el, i) => {
-    const anim = el.querySelector('animateMotion');
-    return { el, i, d: delayOf(el) ?? delayOf(el.querySelector('[style*="--d"]') ?? el) ?? (anim ? parseFloat(anim.getAttribute('begin') || '0') : 0),
-      dot: el.tagName === 'circle' && !!anim, path: anim?.getAttribute('path') ?? (el.tagName === 'path' ? el.getAttribute('d') : null),
-      words: words(textOf(el)).filter((w) => !STOP.has(w)), t: 0 };
-  });
-  const order = parts.filter((p) => !p.dot).sort((a, b) => a.d - b.d || a.i - b.i);
-  const maxD = Math.max(0.1, ...order.map((p) => p.d));
-  // where each sentence's words fall in time (spread evenly across the sentence)
-  const spoken = cues.flatMap((c) => { const w = words(c.text); return w.map((x, k) => ({ w: x, t: c.start + ((c.end - c.start - 0.25) * k) / Math.max(1, w.length) })); });
-
-  let prev = narrStart, cursor = 0;
-  for (const p of order) {
-    const fallback = narrStart + (p.d / maxD) * (narrEnd - narrStart) * 0.85;
-    let hit = -1;
-    for (let k = cursor; k < spoken.length && hit < 0; k++) if (p.words.includes(spoken[k].w)) hit = k;
-    // a match much later than this part's place in the build is probably a later mention: keep its place
-    if (hit >= 0 && spoken[hit].t > fallback + (narrEnd - narrStart) * 0.25) hit = -1;
-    let t = hit >= 0 ? spoken[hit].t - 0.3 : Math.max(prev, fallback);
-    if (hit >= 0) cursor = hit;
-    p.t = Math.max(prev, Math.min(t, narrEnd - 0.5));
-    if (p === order[0]) p.t = Math.min(p.t, narrStart);   // never start on an empty picture
-    prev = p.t;
-  }
-  // an arrow (no words) appears just before the next part that has words; a moving dot with its arrow
-  for (let k = order.length - 1; k >= 0; k--) {
-    const p = order[k], next = order.slice(k + 1).find((q) => q.words.length);
-    if (!p.words.length && next && next.t - p.t > 0.6) p.t = Math.max(p.t, next.t - 0.4);
-  }
-  // a moving dot starts with the part at the end of its path (or its own arrow), so it never floats alone
-  for (const p of parts.filter((x) => x.dot)) {
-    const nums = (p.path || '').match(/-?[\d.]+/g)?.map(Number) ?? [];
-    const pts = nums.flatMap((n, k) => (k % 2 ? [] : [[n, nums[k + 1]]]));   // every corner of the path (round trips too)
-    const near = order.filter((q) => { const b = (q.el as SVGGraphicsElement).getBBox(); return q.words.length && pts.some(([x, y]) => x >= b.x - 14 && x <= b.x + b.width + 14 && y >= b.y - 14 && y <= b.y + b.height + 14); });
-    const arrow = order.find((q) => q.path && q.path === p.path);
-    p.t = Math.max(arrow ? arrow.t + 0.3 : 0, ...near.map((q) => q.t + 0.3), near.length || arrow ? 0 : order[order.length - 1].t);
-  }
-
-  // move every animation delay: a piecewise-linear map from the old delays to the new times
-  const anchors = order.map((p) => [p.d, p.t]).sort((a, b) => a[0] - b[0]);
-  const map = (d: number) => {
-    if (d <= anchors[0][0]) return anchors[0][1] + (d - anchors[0][0]);
-    for (let k = 1; k < anchors.length; k++) if (d <= anchors[k][0]) { const [d0, t0] = anchors[k - 1], [d1, t1] = anchors[k]; return d1 === d0 ? t1 : t0 + ((d - d0) / (d1 - d0)) * (t1 - t0); }
-    return anchors[anchors.length - 1][1] + (d - anchors[anchors.length - 1][0]);
-  };
-  svg.querySelectorAll('[style*="--d"]').forEach((el) => { const d = delayOf(el)!; (el as HTMLElement).style.setProperty('--d', map(d).toFixed(2)); });
-  for (const p of parts.filter((x) => x.dot)) {
-    const a = p.el.querySelector('animateMotion')!; a.setAttribute('begin', `${p.t.toFixed(2)}s`);
-    p.el.setAttribute('opacity', '0');
-    const set = document.createElementNS('http://www.w3.org/2000/svg', 'set');
-    set.setAttribute('attributeName', 'opacity'); set.setAttribute('to', '1'); set.setAttribute('begin', `${p.t.toFixed(2)}s`); p.el.prepend(set);
+  // each part keeps its own inner timing, moved to the part's new moment
+  for (const p of parts) {
+    for (const el of [p.el, ...p.el.querySelectorAll('[style*="--d"]')] as HTMLElement[]) {
+      const m = (el.getAttribute('style') || '').match(/--d:\s*([\d.]+)/); if (!m) continue;
+      el.style.setProperty('--d', Math.max(0, p.t + parseFloat(m[1]) - p.d).toFixed(2));
+    }
+    if (p.dot) {
+      const a = p.el.querySelector('animateMotion')!; a.setAttribute('begin', `${p.t.toFixed(2)}s`);
+      p.el.setAttribute('opacity', '0');
+      const set = document.createElementNS('http://www.w3.org/2000/svg', 'set');
+      set.setAttribute('attributeName', 'opacity'); set.setAttribute('to', '1'); set.setAttribute('begin', `${p.t.toFixed(2)}s`); p.el.prepend(set);
+    }
   }
   (svg as unknown as HTMLElement).style.setProperty('--pace', '1');
 
-  // spotlight: a part with words glows from when it appears until the next one does (its arrow and dot with it)
-  const lit = order.filter((p) => p.words.length);
-  const spot = lit.map((p, k) => ({ els: [p.i], from: p.t, to: k + 1 < lit.length ? lit[k + 1].t : 1e9 }));
-  for (const p of parts) if (!p.words.length) { const w = spot.find((s) => s.from >= p.t - 0.05) ?? spot[spot.length - 1]; w?.els.push(p.i); }
+  // spotlight windows: a part with words glows until the next one appears, with its arrows and dots
+  const spot = lit.map((p, k) => ({ els: [index.get(p)!, ...parts.filter((q) => group.get(q) === p).map((q) => index.get(q)!)], from: p.t, to: k + 1 < lit.length ? lit[k + 1].t : 1e9 }));
 
   // typing: each terminal's lines type out after it appears, fast enough to finish before the next part
   const typing: { i: number; at: number; cps: number }[] = [];
-  for (const p of order) {
+  for (const p of parts) {
     const lines = [...p.el.querySelectorAll('text.m')]; if (!lines.length) continue;
     const chars = lines.reduce((a, l) => a + (l.textContent || '').length, 0);
-    const next = order.find((q) => q.t > p.t + 0.1 && q.words.length);
+    const next = lit.find((q) => q.t > p.t + 0.1);
     const room = Math.max(1.2, (next ? next.t : narrEnd) - p.t - 0.8);
-    typing.push({ i: p.i, at: p.t + 0.5, cps: Math.max(16, chars / room) });
+    typing.push({ i: index.get(p)!, at: p.t + 0.5, cps: Math.max(16, chars / room) });
   }
 
   // zoom: fit what is drawn, not the whole 720x390 canvas
@@ -176,7 +135,7 @@ function plan({ cues }: { cues: Cue[] }) {
 
   const w = window as unknown as { __v: unknown };
   w.__v = { full, bbox, spot, typing, lines: typing.map((ty) => [...parts[ty.i].el.querySelectorAll('text.m')].map((el) => ({ el, full: el.textContent || '' }))) };
-  return order.map((p) => `${p.t.toFixed(1)}s ${p.words.slice(0, 3).join(' ') || (p.path ? 'arrow' : '-')}`);
+  return [...parts].sort((x, y) => x.t - y.t).map((p) => `${p.t.toFixed(1)}s ${p.words.slice(0, 3).join(' ') || (p.dot ? 'dot' : p.path ? 'arrow' : '-')}`);
 }
 
 // Runs in the page for every frame.
@@ -227,6 +186,24 @@ function frame([t, cap, end]: [number, string, number]) {
   document.getElementById('end')!.style.opacity = String(ease((t - end) / 0.5));
 }
 
+// long sentences are captioned a piece at a time (split at commas, then between words), each for its share of the time
+const MAX = vertical ? 70 : 95;
+function chunks(text: string) {
+  const out: string[] = [];
+  for (const piece of text.split(/(?<=[,;:])\s+/)) {
+    let cur = out.length && (out[out.length - 1] + ' ' + piece).length <= MAX ? out.pop()! + ' ' : '';
+    for (const w of piece.split(' ')) { if ((cur + w).length > MAX && cur) { out.push(cur.trim()); cur = ''; } cur += w + ' '; }
+    out.push(cur.trim());
+  }
+  return out;
+}
+function chunkAt(cue: Cue, t: number) {
+  const parts = chunks(cue.text); if (parts.length === 1) return cue.text;
+  const total = parts.reduce((a, p) => a + p.length, 0), pos = ((t - cue.start) / (cue.end - cue.start - 0.3)) * total;
+  let acc = 0; for (const p of parts) { acc += p.length; if (pos < acc) return p; }
+  return parts[parts.length - 1];
+}
+
 mkdirSync(join(ROOT, 'videos'), { recursive: true });
 const browser = await chromium.launch();
 for (const si of picks) {
@@ -250,13 +227,15 @@ for (const si of picks) {
     const pg = await (await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: SCALE })).newPage();
     await pg.setContent(page(si), { waitUntil: 'networkidle' });
     await pg.evaluate('window.__name = (f) => f');   // tsx names functions with a helper the page lacks
+    await pg.addScriptTag({ content: stageJs });
     await pg.evaluate(() => document.fonts.ready);
-    const timeline = await pg.evaluate(plan, { cues });
+    const timeline = await pg.evaluate(plan, { cues, title: s.t });
     console.log(`Scene ${si + 1} "${s.t}": ${total.toFixed(1)}s\n  ${timeline.join('\n  ')}`);
     const n = Math.ceil(total * FPS);
     for (let f = 0; f < n; f++) {
       const ft = f / FPS;
-      const cap = ft >= end ? '' : (cues.filter((c) => ft >= c.start).pop()?.text ?? '');
+      const cue = ft >= end ? undefined : cues.filter((c) => ft >= c.start).pop();
+      const cap = cue ? chunkAt(cue, ft) : '';
       await pg.evaluate(frame, [ft, cap, end] as [number, string, number]);
       await pg.screenshot({ path: join(tmp, `f${String(f).padStart(5, '0')}.jpg`), type: 'jpeg', quality: 92 });
     }
