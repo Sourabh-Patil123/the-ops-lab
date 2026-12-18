@@ -52,10 +52,11 @@ export default function InterviewPrep() {
   return (
     <>
       <Header active="interview" />
-      <div className="pg">
+      <main className="pg" id="main">
         {mock ? <MockInterview mark={mark} onExit={() => setMock(false)} /> : allScn ? (<><div className="pg-head"><div><h1>Incident scenarios</h1></div></div><Scenarios start={startScn} onExit={() => { setAllScn(false); setStartScn(undefined); }} /></>) : !topic ? (
           <>
             <div className="pg-head"><div><h1>Interview Prep</h1><p>The questions interviewers really ask, with model answers: theory, hands-on practicals you solve in the terminal, and troubleshooting scenarios. Mark each one to track what you have nailed.</p></div></div>
+            <h2 className="sr-only">Practice modes and topics</h2>
             <div className="panel mi-banner">
               <div><h3>Mock interview</h3><p>Mix questions from any topics, answer against a timer, check yourself against the key points, take the follow-up, and get a scored report.</p></div>
               <button className="btn pri" onClick={() => setMock(true)}>Start a mock interview →</button>
@@ -147,7 +148,7 @@ export default function InterviewPrep() {
             </>)}
           </>
         )}
-      </div>
+      </main>
     </>
   );
 }

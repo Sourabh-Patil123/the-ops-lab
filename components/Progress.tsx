@@ -43,7 +43,7 @@ export default function Progress({ s }: { s: Summary }) {
     return cols;
   }, [d]);
 
-  if (!d) return (<><Header active="none" /><div className="pg"><p>Loading your progress…</p></div></>);
+  if (!d) return (<><Header active="none" /><main className="pg" id="main"><p>Loading your progress…</p></main></>);
 
   const cur = streak(d.days), best = bestStreak(d.days);
   const active = Object.keys(d.days).length;
@@ -61,7 +61,7 @@ export default function Progress({ s }: { s: Summary }) {
   return (
     <>
       <Header active="none" />
-      <main className="pg prog-page">
+      <main id="main" className="pg prog-page">
         <div className="pg-head">
           <div>
             <h1>My progress</h1>

@@ -23,7 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* apply the saved day/night choice before paint, so the page never flashes the wrong theme */}
         <script dangerouslySetInnerHTML={{ __html: "try{var t=localStorage.getItem('opslab-theme');if(t)document.documentElement.dataset.theme=t}catch(e){}" }} />
       </head>
-      <body>{children}<Footer /></body>
+      <body><a className="skip" href="#main">Skip to content</a>{children}<Footer /></body>
     </html>
   );
 }

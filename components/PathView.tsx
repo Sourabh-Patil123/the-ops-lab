@@ -26,13 +26,14 @@ export default function PathView({ weeks }: { weeks: PathWeek[] }) {
   return (
     <>
       <Header active="none" />
-      <main className="pg path">
+      <main id="main" className="pg path">
         <div className="pg-head">
           <div>
             <h1>DevOps in 8 weeks</h1>
             <p>A guided order through the whole site. Each week: lessons first, then labs to practise, incident scenarios to test your judgement, and the track exam. About 2 to 3 hours of lessons a week, plus practice. Ticks come from your saved progress.</p>
           </div>
         </div>
+        <h2 className="sr-only">Weeks</h2>
         <ol className="path-weeks">
           {weeks.map((w) => {
             const x = stat(w); const pct = x.total ? Math.round((x.done / x.total) * 100) : 0;
@@ -57,7 +58,7 @@ export default function PathView({ weeks }: { weeks: PathWeek[] }) {
                   <div className="pweek-body" id={`week-${w.n}`}>
                     <div>
                       <h3>Lessons</h3>
-                      <ul>{w.lessons.map((l) => <li key={l.id} className={s?.done[l.id] ? 'done' : ''}><i aria-hidden>{s?.done[l.id] ? '✓' : ''}</i><Link href={l.href}>{l.t}</Link><em style={{ color: l.color }}>{l.track} · {l.min}m</em>{s?.done[l.id] && <span className="sr-only"> (done)</span>}</li>)}</ul>
+                      <ul>{w.lessons.map((l) => <li key={l.id} className={s?.done[l.id] ? 'done' : ''}><i aria-hidden>{s?.done[l.id] ? '✓' : ''}</i><Link href={l.href}>{l.t}</Link><em style={{ ['--tc' as string]: l.color }}>{l.track} · {l.min}m</em>{s?.done[l.id] && <span className="sr-only"> (done)</span>}</li>)}</ul>
                     </div>
                     <div>
                       {w.labs.length > 0 && <><h3>Labs</h3><ul>{w.labs.map((l) => <li key={l.id} className={s?.labs[l.id] ? 'done' : ''}><i aria-hidden>{s?.labs[l.id] ? '✓' : ''}</i><Link href={l.href}>{l.t}</Link>{s?.labs[l.id] && <span className="sr-only"> (done)</span>}</li>)}</ul></>}

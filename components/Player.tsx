@@ -138,7 +138,7 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
             return (
               <div className="track" key={t.id}>
                 <button onClick={() => setOpen((o) => ({ ...o, [t.id]: !o[t.id] }))}>
-                  <span className="tnum" style={{ background: t.color }}>{pad(ti + 1)}</span>
+                  <span className="tnum" style={{ ['--tc' as string]: t.color }}>{pad(ti + 1)}</span>
                   <span><h4>{t.name}</h4><small>{t.lessons.filter((l) => done[l.id]).length}/{t.lessons.length} complete</small></span>
                 </button>
                 {(open[t.id] || ql) && (
@@ -157,7 +157,7 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
           })}
         </aside>
 
-        <main>
+        <main id="main">
           <div className="crumbs">
             <span className="chip">MODULE {pad(TRACKS.indexOf(track!) + 1)}</span>
             <span><Link href="/">Learn</Link> › {track!.name} › {lesson!.t}</span>
@@ -176,7 +176,7 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
             </div>
             <div className="fig">
               {/* key forces a fresh SVG so CSS/SMIL animations restart on every scene */}
-              <svg key={`${lesson!.id}-${si}`} ref={svgRef} viewBox="0 0 720 390" preserveAspectRatio="xMidYMid meet" dangerouslySetInnerHTML={{ __html: svg }} />
+              <svg key={`${lesson!.id}-${si}`} ref={svgRef} role="img" aria-label={`Diagram: ${s.t}. ${s.key.replace(/<[^>]+>/g, '')}`} viewBox="0 0 720 390" preserveAspectRatio="xMidYMid meet" dangerouslySetInnerHTML={{ __html: svg }} />
               </div>
             <div className={`cap ${cc ? '' : 'off'}`}><span>{sentences[Math.min(sent, sentences.length - 1)]}</span></div>
             <div className="steps">
@@ -202,7 +202,7 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
           </section>
         </main>
 
-        <section className="panel explain">
+        <section className="panel explain" role="complementary" aria-label="Scene explanation">
           <div className="tabs">
             <button className={tab === 'E' ? 'on' : ''} onClick={() => setTab('E')}>Explain</button>
             <button className={tab === 'S' ? 'on' : ''} onClick={() => setTab('S')}>Scenes · {scenes.length}</button>

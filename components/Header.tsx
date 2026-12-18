@@ -18,7 +18,7 @@ export function Logo() {
 export default function Header({ onMenu, active = 'learn' }: { onMenu?: () => void; active?: 'learn' | 'playground' | 'labs' | 'interview' | 'certification' | 'commands' | 'none' }) {
   return (
     <header>
-      <Link href="/" style={{ display: 'flex', gap: 14, alignItems: 'center', color: 'inherit', textDecoration: 'none' }}>
+      <Link href="/" aria-label="The Ops Lab, home" style={{ display: 'flex', gap: 14, alignItems: 'center', color: 'inherit', textDecoration: 'none' }}>
         <Logo />
         <div className="brand"><b>The Ops Lab</b><span>Learn how the stack really works</span></div>
       </Link>

@@ -25,7 +25,7 @@ export default function CommandRef() {
   return (
     <>
       <Header active="commands" />
-      <main className="pg cref">
+      <main id="main" className="pg cref">
         <div className="pg-head">
           <div>
             <h1>Command reference</h1>
@@ -57,7 +57,7 @@ export default function CommandRef() {
                 <article key={c.c} className="panel cref-card">
                   <h3><code>{c.c}</code></h3>
                   <p>{c.what}</p>
-                  <div className="cref-ex"><code><span className="p">$</span> {c.ex}</code><Link className="btn" href={tryHref(c)}>Try it →</Link></div>
+                  <div className="cref-ex"><code tabIndex={0}><span className="p">$</span> {c.ex}</code><Link className="btn" href={tryHref(c)}>Try it →</Link></div>
                   {c.tip && <p className="cref-tip"><b>Tip:</b> {c.tip}</p>}
                 </article>
               ))}

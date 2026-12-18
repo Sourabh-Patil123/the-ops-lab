@@ -453,7 +453,7 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
   return (
     <>
       <Header active={lab ? 'labs' : 'playground'} />
-      <div className="pg">
+      <main className="pg" id="main">
         <div className="pg-head">
           <div>
             {lab && <button className="btn" style={{ marginBottom: 10 }} onClick={onExit}>← All labs</button>}
@@ -505,7 +505,7 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
             <button className="btn" style={{ marginTop: 12, width: '100%' }} onClick={() => { fs.current = initFS(); cwd.current = '/home/ops'; ctrs.current = []; pods.current = [0, 1, 2].map(() => ({ name: pname(), ready: true })); repo.current = { branch: 'main', branches: ['main'], staged: [], modified: ['app.py', 'README.md'], log: { main: ['7b3d0a1 Add cart', 'c1e2f90 Initial commit'] }, ahead: 0 }; tf.current = { init: false, applied: false }; world.current = newWorld(); lxRef.current = mkLx(); gitSim.current = makeGit(); tfSim.current = makeTerraform(); ansRef.current = makeAnsible(); setLines(EMPTY()); setStep(0); setShowHint(false); setWhy('Everything was reset to the starting state.'); }}>{lab ? 'Restart lab' : 'Reset playground'}</button>
           </aside>
         </div>
-      </div>
+      </main>
     </>
   );
 }

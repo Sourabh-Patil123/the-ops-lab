@@ -36,7 +36,7 @@ export default function Capstone({ intro, milestones }: { intro: Intro; mileston
   return (
     <>
       <Header active="none" />
-      <main className="pg capstone">
+      <main id="main" className="pg capstone">
         <div className="pg-head">
           <div>
             <h1>Capstone: ship {intro.app} through every tool</h1>

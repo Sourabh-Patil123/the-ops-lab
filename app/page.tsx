@@ -10,6 +10,7 @@ export default function Home() {
   return (
     <>
       <Header />
+      <main id="main">
       <section className="hero">
         <div className="hero-in">
           <div>
@@ -22,7 +23,7 @@ export default function Home() {
           <div className="route" aria-label="Learning route">
             {TRACKS.map((t, i) => {
               const ready = t.lessons.find((l) => l.scenes);
-              const inner = (<><span className="tnum" style={{ background: t.color }}>{String(i + 1).padStart(2, '0')}</span><b>{t.name}</b><small>{ready ? 'Start →' : 'Coming soon'}</small></>);
+              const inner = (<><span className="tnum" style={{ ['--tc' as string]: t.color }}>{String(i + 1).padStart(2, '0')}</span><b>{t.name}</b><small>{ready ? 'Start →' : 'Coming soon'}</small></>);
               return ready
                 ? <Link key={t.id} href={`/learn/${t.id}/${ready.id}/`}>{inner}</Link>
                 : <a key={t.id} style={{ opacity: 0.7 }}>{inner}</a>;
@@ -30,7 +31,9 @@ export default function Home() {
           </div>
         </div>
       </section>
+      <h2 className="sr-only">All tracks and lessons</h2>
       <TrackGrid tracks={SLIM} />
+      </main>
     </>
   );
 }

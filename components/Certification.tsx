@@ -519,10 +519,11 @@ export default function Certification() {
   return (
     <>
       <Header active="certification" />
-      <div className="pg">
+      <main className="pg" id="main">
         {!track ? (
           <>
             <div className="pg-head"><div><h1>Certification</h1><p>Pass a 10-question exam (drawn at random from the track's question pool) at {PASS * 100}% or more to earn a certificate for a track. Your certificates are saved in this browser.</p></div></div>
+            <h2 className="sr-only">Track exams</h2>
             <div className="cert-grid">
               {TRACKS.map((x, k) => {
                 const ready = !!BANK[x.id]; const got = earned[x.id];
@@ -582,7 +583,7 @@ export default function Certification() {
             )}
           </div>
         )}
-      </div>
+      </main>
     </>
   );
 }

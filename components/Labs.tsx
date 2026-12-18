@@ -17,8 +17,9 @@ export default function Labs() {
   return (
     <>
       <Header active="labs" />
-      <div className="pg">
+      <main className="pg" id="main">
         <div className="pg-head"><div><h1>Labs</h1><p>Short guided missions in the pretend terminal. Each step checks itself as you type the right command. {Object.keys(done).length} of {LABS.length} complete.</p></div></div>
+        <h2 className="sr-only">All labs</h2>
         <div className="cert-grid">
           {LABS.map((l) => {
             const t = TRACKS.find((x) => x.name.startsWith(l.track));
@@ -33,7 +34,7 @@ export default function Labs() {
             );
           })}
         </div>
-      </div>
+      </main>
     </>
   );
 }
