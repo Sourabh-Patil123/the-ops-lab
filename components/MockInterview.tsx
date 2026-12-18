@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { utter } from '@/lib/voices';
 import Link from 'next/link';
 import { TRACKS } from '@/content/curriculum';
 import { INTERVIEW, type IQ } from '@/content/interview';
@@ -38,7 +39,7 @@ export default function MockInterview({ start, mark, onExit }: { start?: string;
   useEffect(() => { if (!set || stage !== 'ask') return; const id = setInterval(() => setLeft((x) => x - 1), 1000); return () => clearInterval(id); }, [set, stage, i]);
   useEffect(() => () => { try { speechSynthesis.cancel(); } catch {} }, []);
 
-  const say = (text: string) => { try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = 1; speechSynthesis.speak(u); } catch {} };
+  const say = (text: string) => { try { speechSynthesis.cancel(); speechSynthesis.speak(utter(text)); } catch {} };
   const begin = (s: Item[]) => { setSet(s); setI(0); setResults([]); setStage('ask'); setLeft(TIME); setNotes(''); t0.current = Date.now(); };
   const reveal = () => { setStage('review'); setTicks(points.map(() => false)); try { speechSynthesis.cancel(); } catch {} };
   const scoreOf = (t: boolean[]) => { const c = t.filter(Boolean).length; return c === 0 ? 0 : c >= Math.ceil(t.length * 0.7) ? 2 : 1; };

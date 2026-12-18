@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Header from './Header';
 import { TRACKS, READY, ALL_LESSONS, findLesson } from '@/content/curriculum';
 import { KEYS, read, write, logActivity } from '@/lib/progress';
+import { utter, useVoices, score } from '@/lib/voices';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const RATES = [1, 1.25, 1.5, 0.75];
@@ -38,6 +39,8 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
   const [q, setQ] = useState('');
   const [open, setOpen] = useState<Record<string, boolean>>({ [trackId]: true });
   const [done, mark] = useDone();
+  const voices = useVoices();
+  const [vmenu, setVmenu] = useState(false);
   const svgRef = useRef<SVGSVGElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const run = useRef(0); // bumps on every scene/sentence change so stale callbacks are ignored
@@ -77,8 +80,7 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
     const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
     if (voice && synth) {
       try {
-        const u = new SpeechSynthesisUtterance(sentences[sent]);
-        u.rate = rate; u.lang = 'en-US';
+        const u = utter(sentences[sent], rate);
         u.onend = next;
         u.onerror = () => { timer.current = setTimeout(next, ms); };
         synth.speak(u);
@@ -192,13 +194,27 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
                   : <path d="M5 3 L15 9 L5 15Z" fill="#fff" />}</svg>
               </button>
               <button className={`tog ${guided ? 'on' : ''}`} onClick={() => setGuided((g) => !g)}><b />Guided</button>
-              <button className="btn" onClick={() => setVoice((v) => !v)} aria-label="Narration">{voice ? '🔊' : '🔇'}</button>
+              <button className="btn" onClick={() => setVoice((v) => !v)} aria-label={voice ? 'Turn narration off' : 'Turn narration on'} aria-pressed={voice}>{voice ? '🔊' : '🔇'}</button>
+              <button className="btn" onClick={() => setVmenu((m) => !m)} aria-expanded={vmenu} aria-controls="voice-menu">Voice</button>
               <button className="btn" style={{ opacity: cc ? 1 : 0.45 }} onClick={() => setCc((c) => !c)}>CC</button>
               <button className="btn" onClick={() => setRate((r) => RATES[(RATES.indexOf(r) + 1) % RATES.length])}>{rate}×</button>
               <button className="btn" onClick={() => goScene(si)} title="Replay scene">↺</button>
               <span className="sp" />
               <button className="btn pri" onClick={onNext}>{si === scenes.length - 1 ? 'Finish ✓' : 'Next →'}</button>
             </div>
+            {vmenu && (
+              <div className="voice-menu" id="voice-menu">
+                {voices.list.length ? (<>
+                  <label>Narration voice{' '}
+                    <select value={voices.chosen} onChange={(e) => { voices.choose(e.target.value); silence(); run.current++; setPlaying(false); }}>
+                      {voices.list.map((v) => <option key={v.name} value={v.name}>{v.name.replace(/^Microsoft |^Google /, '')} ({v.lang}){score(v) >= 40 ? ' ★ natural' : ''}</option>)}
+                    </select>
+                  </label>
+                  <button className="btn" onClick={() => { silence(); try { speechSynthesis.speak(utter('Hi, I will read the lessons to you in this voice.', rate)); } catch {} }}>Test</button>
+                  <small>Voices come from your browser and device. Microsoft Edge and Chrome offer the most natural ones (marked ★).</small>
+                </>) : <small>Your browser has no English voices for read-aloud. Captions still work.</small>}
+              </div>
+            )}
           </section>
         </main>
 

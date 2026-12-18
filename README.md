@@ -102,4 +102,4 @@ lib/progress.ts          saved-progress keys, activity log and streak helpers
 lib/site.ts              site URL, name and description (change SITE_URL if the domain changes)
 ```
 
-Narration uses the browser's built-in speech voice. Progress and your day/night theme choice are saved in the browser (every key starts with opslab-; see the Privacy Policy table).
+Narration uses the browser's built-in speech voice. lib/voices.ts picks the most natural English voice available (Edge and Chrome "Natural"/online voices first), and the Voice button in the lesson player lets visitors choose another (saved as opslab-voice). Progress and your day/night theme choice are saved in the browser (every key starts with opslab-; see the Privacy Policy table).
