@@ -407,3 +407,20 @@ kbd{font:600 11.5px 'JetBrains Mono',ui-monospace,monospace;border:1px solid var
 .fc-a>.fc-q:first-child{margin-top:20px}
 @media(max-width:600px){.fc-cmd{font-size:21px}}
 .fc-a .cmd{max-width:100%;overflow-wrap:anywhere;white-space:pre-wrap}
+/* 8-week path */
+.path-weeks{list-style:none;margin:0;padding:0;display:grid;gap:12px;max-width:1100px}
+.pweek{overflow:hidden}.pweek.now{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.pweek-head{display:flex;gap:16px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:16px 18px;color:var(--ink);cursor:pointer}
+.pweek-n{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font:700 20px 'Space Grotesk',Inter,sans-serif;background:var(--zone)}
+.pweek.now .pweek-n{background:var(--brand);color:#fff}.pweek.complete .pweek-n{background:#12a150;color:#fff}
+.pweek-t{flex:1;min-width:0}.pweek-t small{display:block;color:var(--brand);font-weight:600;font-size:12.5px}.pweek-t b{display:block;font:600 18px/1.25 'Space Grotesk',Inter,sans-serif}.pweek-t>span{color:var(--mute);font-size:14px}
+.pweek-meta{flex:none;width:170px;display:grid;gap:2px;font-size:12.5px;color:var(--mute);text-align:right}.pweek-meta .prog{margin:4px 0}
+.pweek-body{display:grid;grid-template-columns:1.2fr 1fr;gap:8px 28px;padding:0 18px 18px 78px}
+.pweek-body h3{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:12px 0 6px}
+.pweek-body ul{list-style:none;margin:0;padding:0}
+.pweek-body li{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-top:1px solid var(--line);font-size:14.5px}
+.pweek-body li i{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid var(--line);display:inline-grid;place-items:center;font-size:10px;font-style:normal;align-self:center;color:var(--mute)}
+.pweek-body li.done i{background:#12a150;border-color:#12a150;color:#fff}
+.pweek-body li a{color:var(--ink);text-decoration:none;flex:1}.pweek-body li a:hover{color:var(--brand)}
+.pweek-body li em{font-style:normal;font-size:12px;white-space:nowrap;font-weight:600}
+@media(max-width:820px){.pweek-head{flex-wrap:wrap}.pweek-meta{width:100%;text-align:left}.pweek-body{grid-template-columns:1fr;padding:0 16px 16px}}

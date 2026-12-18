@@ -12,6 +12,7 @@ const plain = (h: string) => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 const TOPIC_NAME: Record<string, string> = { linux: 'Linux', git: 'Git', docker: 'Docker', k8s: 'kubectl', ansible: 'Ansible', tf: 'Terraform', aws: 'AWS CLI' };
 
 export const PAGES: Hit[] = [
+  { kind: 'Page', title: 'DevOps in 8 weeks', sub: 'Guided week-by-week path', href: '/path/', text: 'path plan roadmap schedule study guide weeks curriculum' },
   { kind: 'Page', title: 'My progress', sub: 'Streak, finished lessons, labs, exams', href: '/progress/', text: 'progress streak dashboard backup restore export import' },
   { kind: 'Page', title: 'Playground', sub: 'Pretend terminal for every tool', href: '/playground/', text: 'terminal practice simulator shell' },
   { kind: 'Page', title: 'Labs', sub: 'Guided hands-on missions', href: '/labs/', text: 'hands-on missions exercises' },

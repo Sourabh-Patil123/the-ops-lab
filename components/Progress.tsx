@@ -108,6 +108,7 @@ export default function Progress({ s }: { s: Summary }) {
             <div className="pnext-row">
               {next && <Link className="btn pri" href={`/learn/${next.track.id}/${next.id}/`}>Lesson: {next.t} →</Link>}
               {nextLab && <Link className="btn" href={`/labs/?lab=${nextLab.id}`}>Lab: {nextLab.title} →</Link>}
+              <Link className="btn" href="/path/">See the 8-week path</Link>
             </div>
           </section>
         )}

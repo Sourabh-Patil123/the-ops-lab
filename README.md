@@ -59,6 +59,7 @@ Each track runs Beginner → Intermediate → Interview prep. The full lesson li
 - **Done:** My progress (/progress): daily streak (any finished lesson, lab, exam, scenario or interview mark counts), a 16-week activity chart, totals, per-track progress and what to do next. The header shows the streak and links there.
 - **Done:** Back up and restore progress on /progress: downloads every opslab-* entry as a JSON file and merges a restored file with what the browser already has (lib/backup.ts). Nothing is uploaded.
 - **Done:** Command flashcards on /commands (Flashcards tab, or /commands/?view=cards): every command in the reference for the chosen tool, both ways round (command → what it does, task → which command), decks per group, weak and new cards, marks saved as opslab-cmdcards.
+- **Done:** DevOps in 8 weeks (/path): a week-by-week order through every lesson, lab, scenario and exam, with ticks from saved progress and a "you are here" week. The plan lives in content/path.ts; lessons listed there that are not written yet are skipped, and `npm run dev` warns about any finished lesson that is not on the path.
 - **Next:** more scenarios per topic; sign-up and accounts (update the Privacy Policy first)
 - **Phase 4:** playground, hands-on labs, certification, team/student dashboards.
 
