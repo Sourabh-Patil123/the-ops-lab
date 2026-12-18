@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "voice": "tsx scripts/make-voice.mts"
   },
   "dependencies": {
     "next": "16.5.3",
@@ -20,6 +21,7 @@
     "autoprefixer": "10.4.19",
     "postcss": "8.4.39",
     "tailwindcss": "3.4.4",
+    "tsx": "4.23.16",
     "typescript": "5.9.3"
   },
   "engines": {

@@ -6,6 +6,7 @@ import Header from './Header';
 import { TRACKS, READY, ALL_LESSONS, findLesson } from '@/content/curriculum';
 import { KEYS, read, write, logActivity } from '@/lib/progress';
 import { utter, useVoices, score } from '@/lib/voices';
+import { RECORDED, clipId, recordedClips, sentencesOf } from '@/lib/narration';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const RATES = [1, 1.25, 1.5, 0.75];
@@ -40,13 +41,18 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
   const [open, setOpen] = useState<Record<string, boolean>>({ [trackId]: true });
   const [done, mark] = useDone();
   const voices = useVoices();
+  const [clips, setClips] = useState<Set<string> | null>(null);
+  useEffect(() => { recordedClips().then(setClips); }, []);
+  // the recorded AI voice is the default once recordings exist, unless the visitor picked a browser voice
+  const recorded = !!clips && (voices.saved === null || voices.saved === RECORDED);
+  const audio = useRef<HTMLAudioElement | null>(null);
   const [vmenu, setVmenu] = useState(false);
   const svgRef = useRef<SVGSVGElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const run = useRef(0); // bumps on every scene/sentence change so stale callbacks are ignored
 
   const s = scenes[si];
-  const sentences = useMemo(() => s.say.match(/[^.!?]+[.!?]+/g) || [s.say], [s]);
+  const sentences = useMemo(() => sentencesOf(s.say), [s]);
   const svg = useMemo(() => s.svg(), [s]);
 
   // theme colour per track
@@ -61,7 +67,7 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
     el.classList.toggle('paused', !on);
     try { on ? el.unpauseAnimations() : el.pauseAnimations(); } catch {}
   };
-  const silence = () => { clearTimeout(timer.current); try { window.speechSynthesis?.cancel(); } catch {} };
+  const silence = () => { clearTimeout(timer.current); try { window.speechSynthesis?.cancel(); } catch {} try { audio.current?.pause(); } catch {} };
 
   const goScene = (i: number) => { silence(); run.current++; setSi(i); setSent(0); };
 
@@ -78,6 +84,16 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
     const next = () => alive() && setSent((x) => x + 1);
     const ms = sentences[sent].split(' ').length * 380 / rate + 400;
     const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
+    const id = clipId(sentences[sent]);
+    if (voice && recorded && clips!.has(id)) {
+      // recorded AI voice: one mp3 per sentence; fall back to the browser voice if it cannot play
+      const a = audio.current ?? (audio.current = new Audio());
+      a.src = `/voice/${id}.mp3`; a.playbackRate = rate;
+      const fallback = () => { if (!alive()) return; try { const u = utter(sentences[sent], rate); u.onend = next; u.onerror = () => { timer.current = setTimeout(next, ms); }; synth!.speak(u); } catch { timer.current = setTimeout(next, ms); } };
+      a.onended = next; a.onerror = fallback;
+      a.play().catch(fallback);
+      return () => { run.current++; silence(); };
+    }
     if (voice && synth) {
       try {
         const u = utter(sentences[sent], rate);
@@ -90,7 +106,7 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
     timer.current = setTimeout(next, ms);
     return () => { clearTimeout(timer.current); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [playing, sent, si, voice, rate, guided]);
+  }, [playing, sent, si, voice, rate, guided, recorded]);
 
   useEffect(() => () => silence(), []);
   useEffect(() => { anim(true); }, [si]);
@@ -204,14 +220,15 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
             </div>
             {vmenu && (
               <div className="voice-menu" id="voice-menu">
-                {voices.list.length ? (<>
+                {voices.list.length || clips ? (<>
                   <label>Narration voice{' '}
-                    <select value={voices.chosen} onChange={(e) => { voices.choose(e.target.value); silence(); run.current++; setPlaying(false); }}>
+                    <select value={recorded ? RECORDED : voices.chosen} onChange={(e) => { voices.choose(e.target.value); silence(); run.current++; setPlaying(false); }}>
+                      {clips && <option value={RECORDED}>The Ops Lab voice (recorded, natural) ★</option>}
                       {voices.list.map((v) => <option key={v.name} value={v.name}>{v.name.replace(/^Microsoft |^Google /, '')} ({v.lang}){score(v) >= 40 ? ' ★ natural' : ''}</option>)}
                     </select>
                   </label>
-                  <button className="btn" onClick={() => { silence(); try { speechSynthesis.speak(utter('Hi, I will read the lessons to you in this voice.', rate)); } catch {} }}>Test</button>
-                  <small>Voices come from your browser and device. Microsoft Edge and Chrome offer the most natural ones (marked ★).</small>
+                  <button className="btn" onClick={() => { silence(); if (recorded) { const a = audio.current ?? (audio.current = new Audio()); a.src = `/voice/${clipId(sentences[0])}.mp3`; a.playbackRate = rate; a.play().catch(() => {}); } else { try { speechSynthesis.speak(utter('Hi, I will read the lessons to you in this voice.', rate)); } catch {} } }}>Test</button>
+                  <small>{clips ? 'The recorded voice sounds the same on every device. ' : ''}Other voices come from your browser and device; Microsoft Edge and Chrome offer the most natural ones (marked ★).</small>
                 </>) : <small>Your browser has no English voices for read-aloud. Captions still work.</small>}
               </div>
             )}

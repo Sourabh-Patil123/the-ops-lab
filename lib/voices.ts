@@ -48,6 +48,8 @@ export function utter(text: string, rate = 1) {
 export function useVoices() {
   const [list, setList] = useState<SpeechSynthesisVoice[]>([]);
   const [chosen, setChosen] = useState<string>('');
+  const [saved, setSaved] = useState<string | null>(null);     // what the visitor picked, if anything
+  useEffect(() => { try { setSaved(localStorage.getItem(VOICE_KEY)); } catch {} }, []);
   useEffect(() => {
     if (typeof window === 'undefined' || !window.speechSynthesis) return;
     const load = () => { setList(englishVoices()); setChosen(pickVoice()?.name ?? ''); };
@@ -55,6 +57,6 @@ export function useVoices() {
     speechSynthesis.addEventListener?.('voiceschanged', load);
     return () => speechSynthesis.removeEventListener?.('voiceschanged', load);
   }, []);
-  const choose = (name: string) => { try { localStorage.setItem(VOICE_KEY, name); } catch {} setChosen(name); };
-  return { list, chosen, choose };
+  const choose = (name: string) => { try { localStorage.setItem(VOICE_KEY, name); } catch {} setChosen(name); setSaved(name); };
+  return { list, chosen, saved, choose };
 }
