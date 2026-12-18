@@ -9,9 +9,9 @@ const KEY = 'opslab-scn';
 // stable shuffle so the best move is not always first
 const h = (x: string) => { let v = 2166136261; for (let i = 0; i < x.length; i++) v = Math.imul(v ^ x.charCodeAt(i), 16777619); return v >>> 0; };
 
-export default function Scenarios({ topic, onExit }: { topic?: string; onExit?: () => void }) {
+export default function Scenarios({ topic, onExit, start }: { topic?: string; onExit?: () => void; start?: string }) {
   const list = SCENARIOS.filter((s) => !topic || s.topic === topic);
-  const [sc, setSc] = useState<Scenario | null>(null);
+  const [sc, setSc] = useState<Scenario | null>(() => SCENARIOS.find((x) => x.id === start) ?? null);
   const [picks, setPicks] = useState<Pick[]>([]);
   const [best, setBest] = useState<Record<string, number>>({});
   useEffect(() => { try { setBest(JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {} }, []);

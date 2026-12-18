@@ -10,6 +10,8 @@ export default function Labs() {
   const [done, setDone] = useState<Record<string, number>>({});
   const load = () => { try { setDone(JSON.parse(localStorage.getItem('opslab-labs') || '{}')); } catch {} };
   useEffect(load, [open]);
+  // deep link from search: /labs/?lab=ID
+  useEffect(() => { try { const id = new URLSearchParams(window.location.search).get('lab'); if (id && LABS.some((l) => l.id === id)) setOpen(id); } catch {} }, []);
   const lab = LABS.find((l) => l.id === open);
   if (lab) return <Playground key={lab.id} lab={lab} onExit={() => setOpen(null)} />;
   return (

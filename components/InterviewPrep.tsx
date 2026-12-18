@@ -24,6 +24,19 @@ export default function InterviewPrep() {
   const [mode, setMode] = useState<'questions' | 'flashcards' | 'mock' | 'scenarios'>('questions');
   const [mock, setMock] = useState(false);
   const [allScn, setAllScn] = useState(false);
+  const [startScn, setStartScn] = useState<string | undefined>();
+  // deep links from search: /interview/?topic=linux&q=QUESTION_ID or /interview/?scenario=ID
+  useEffect(() => {
+    try {
+      const sp = new URLSearchParams(window.location.search);
+      const sc = sp.get('scenario'); if (sc) { setStartScn(sc); setAllScn(true); return; }
+      const tp = sp.get('topic'); const qid = sp.get('q');
+      if (tp && INTERVIEW[tp]) {
+        setTopic(tp);
+        if (qid) { setOpenQ({ [qid]: true }); setTimeout(() => document.getElementById(`q-${qid}`)?.scrollIntoView({ block: 'center' }), 150); }
+      }
+    } catch {}
+  }, []);
   useEffect(() => { try { setMarks(JSON.parse(localStorage.getItem('opslab-iq') || '{}')); } catch {} }, []);
   const mark = (id: string, m: Mark) => setMarks((x) => { const n = { ...x, [id]: m }; try { localStorage.setItem('opslab-iq', JSON.stringify(n)); } catch {} return n; });
 
@@ -39,7 +52,7 @@ export default function InterviewPrep() {
     <>
       <Header active="interview" />
       <div className="pg">
-        {mock ? <MockInterview mark={mark} onExit={() => setMock(false)} /> : allScn ? (<><div className="pg-head"><div><h1>Incident scenarios</h1></div></div><Scenarios onExit={() => setAllScn(false)} /></>) : !topic ? (
+        {mock ? <MockInterview mark={mark} onExit={() => setMock(false)} /> : allScn ? (<><div className="pg-head"><div><h1>Incident scenarios</h1></div></div><Scenarios start={startScn} onExit={() => { setAllScn(false); setStartScn(undefined); }} /></>) : !topic ? (
           <>
             <div className="pg-head"><div><h1>Interview Prep</h1><p>The questions interviewers really ask, with model answers: theory, hands-on practicals you solve in the terminal, and troubleshooting scenarios. Mark each one to track what you have nailed.</p></div></div>
             <div className="panel mi-banner">
@@ -94,7 +107,7 @@ export default function InterviewPrep() {
               {list.map((q, n) => {
                 const open = openQ[q.id]; const ans = shown[q.id];
                 return (
-                  <article key={q.id} className={`iq panel ${open ? 'open' : ''}`}>
+                  <article key={q.id} id={`q-${q.id}`} className={`iq panel ${open ? 'open' : ''}`}>
                     <button className="iq-head" onClick={() => setOpenQ((o) => ({ ...o, [q.id]: !o[q.id] }))} aria-expanded={!!open}>
                       <span className="iq-n">{n + 1}</span>
                       <span className="iq-q">{q.q}</span>

@@ -10,6 +10,7 @@ export default function CommandRef() {
   const [q, setQ] = useState('');
   const [g, setG] = useState('all');
   const [topic, setTopic] = useState<'linux' | 'git' | 'ansible' | 'docker' | 'k8s' | 'tf' | 'aws'>('linux');
+  useEffect(() => { try { const qq = new URLSearchParams(window.location.search).get('q'); if (qq) setQ(qq); } catch {} }, []);
   useEffect(() => { try { const tq = new URLSearchParams(window.location.search).get('topic'); if (tq === 'git' || tq === 'ansible' || tq === 'docker' || tq === 'k8s' || tq === 'tf' || tq === 'aws') setTopic(tq); } catch {} }, []);
   const TG = COMMAND_GROUPS.filter((x) => (x.topic ?? 'linux') === topic);
   const total = TG.reduce((n, x) => n + x.cmds.length, 0);

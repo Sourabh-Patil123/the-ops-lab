@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import Header from '@/components/Header';
 import { TRACKS, READY, ALL_LESSONS } from '@/content/curriculum';
-import TrackGrid, { ContinueCard } from '@/components/TrackGrid';
+import TrackGrid, { ContinueCard, type SlimTrack } from '@/components/TrackGrid';
+
+const SLIM: SlimTrack[] = TRACKS.map((t) => ({ id: t.id, name: t.name, blurb: t.blurb, color: t.color, lessons: t.lessons.map((l) => ({ id: l.id, t: l.t, min: l.min, ready: !!l.scenes })) }));
 
 export default function Home() {
   const first = READY[0];
@@ -11,7 +13,7 @@ export default function Home() {
       <section className="hero">
         <div className="hero-in">
           <div>
-            <ContinueCard />
+            <ContinueCard tracks={SLIM} />
             <h1>See how the DevOps stack really works.</h1>
             <p>Animated, narrated lessons that take you from Linux to Kubernetes, CI/CD, AWS, Terraform and Grafana, one scene at a time. For beginners, working engineers and interview prep.</p>
             <Link className="btn" href={`/learn/${first.track.id}/${first.lesson.id}/`}>Start with {first.lesson.t} →</Link>{' '}<Link className="btn" href="/playground/" style={{ background: 'var(--card)', color: 'var(--ink)', border: '1px solid var(--line)', marginLeft: 8 }}>Open the Playground</Link>
@@ -28,7 +30,7 @@ export default function Home() {
           </div>
         </div>
       </section>
-      <TrackGrid />
+      <TrackGrid tracks={SLIM} />
     </>
   );
 }

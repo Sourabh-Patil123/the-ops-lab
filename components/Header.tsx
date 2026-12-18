@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import ThemeToggle from './ThemeToggle';
+import Search from './Search';
 
 export function Logo() {
   return (
@@ -29,6 +30,7 @@ export default function Header({ onMenu, active = 'learn' }: { onMenu?: () => vo
         <Link href="/certification/" className={active === 'certification' ? 'on' : ''}>Certification</Link>
       </nav>
       <div className="hdr-r">
+        <Search />
         <ThemeToggle />
         {onMenu && <button className="menu" onClick={onMenu}>Course ▾</button>}
       </div>

@@ -1,10 +1,14 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { TRACKS, READY, findLesson } from '@/content/curriculum';
 import { KEYS, read } from '@/lib/progress';
 
 type Last = { track: string; lesson: string; scene?: number; at?: number };
+// a slim copy of the curriculum (no scene drawings), passed in from the server page so the
+// home page does not ship every lesson to the browser
+export type SlimTrack = { id: string; name: string; blurb: string; color: string; lessons: { id: string; t: string; min: number; ready: boolean }[] };
+type SlimLesson = SlimTrack['lessons'][number];
+const readyOf = (tracks: SlimTrack[]) => tracks.flatMap((track) => track.lessons.filter((l) => l.ready).map((lesson) => ({ track, lesson })));
 
 function useSaved() {
   const [done, setDone] = useState<Record<string, number>>({});
@@ -14,13 +18,15 @@ function useSaved() {
 }
 
 /** "Continue where you left off" card, shown once a visitor has opened a lesson. */
-export function ContinueCard() {
+export function ContinueCard({ tracks }: { tracks: SlimTrack[] }) {
   const { done, last } = useSaved();
   if (!last) return null;
-  const { track, lesson } = findLesson(last.track, last.lesson);
-  if (!track || !lesson?.scenes) return null;
+  const READY = readyOf(tracks);
+  const track = tracks.find((t) => t.id === last.track);
+  const lesson = track?.lessons.find((l) => l.id === last.lesson);
+  if (!track || !lesson?.ready) return null;
   // if they finished that lesson, point at the next unfinished one in the course
-  let target = { track, lesson };
+  let target: { track: SlimTrack; lesson: SlimLesson } = { track, lesson };
   if (done[lesson.id]) {
     const i = READY.findIndex((r) => r.lesson.id === lesson.id);
     const next = [...READY.slice(i + 1), ...READY.slice(0, i)].find((r) => !done[r.lesson.id]);
@@ -48,11 +54,11 @@ export function ContinueCard() {
 }
 
 /** The track cards on the home page, with a tick on every finished lesson. */
-export default function TrackGrid() {
+export default function TrackGrid({ tracks }: { tracks: SlimTrack[] }) {
   const { done } = useSaved();
   return (
     <div className="grid">
-      {TRACKS.map((t, i) => {
+      {tracks.map((t, i) => {
         const n = t.lessons.filter((l) => done[l.id]).length;
         return (
           <div className="tcard" key={t.id} style={{ ['--tc' as string]: t.color }}>
@@ -63,7 +69,7 @@ export default function TrackGrid() {
               <div className="prog"><i style={{ width: `${(n / t.lessons.length) * 100}%`, background: t.color }} /></div>
               <small>{n}/{t.lessons.length}</small>
             </div>
-            {t.lessons.map((l) => l.scenes
+            {t.lessons.map((l) => l.ready
               ? <Link key={l.id} href={`/learn/${t.id}/${l.id}/`} className={done[l.id] ? 'done' : ''}>
                   <span><i className="tick" aria-hidden>{done[l.id] ? '✓' : ''}</i>{l.t}{done[l.id] && <span className="sr-only"> (finished)</span>}</span><em>{l.min} min</em>
                 </Link>
