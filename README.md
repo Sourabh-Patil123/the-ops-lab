@@ -58,7 +58,8 @@ Each track runs Beginner → Intermediate → Interview prep. The full lesson li
 - **Done:** Site search: a Search button in the header, or Ctrl+K / Cmd+K / "/" anywhere. Finds lessons, commands, labs, interview questions and scenarios (index in lib/search-index.ts, loaded only when search opens). Deep links: /commands/?topic=k8s&q=rollout, /labs/?lab=ID, /interview/?topic=docker&q=ID, /interview/?scenario=ID.
 - **Done:** My progress (/progress): daily streak (any finished lesson, lab, exam, scenario or interview mark counts), a 16-week activity chart, totals, per-track progress and what to do next. The header shows the streak and links there.
 - **Done:** Back up and restore progress on /progress: downloads every opslab-* entry as a JSON file and merges a restored file with what the browser already has (lib/backup.ts). Nothing is uploaded.
-- **Next:** more scenarios per topic; flashcards for commands; sign-up and accounts (update the Privacy Policy first)
+- **Done:** Command flashcards on /commands (Flashcards tab, or /commands/?view=cards): every command in the reference for the chosen tool, both ways round (command → what it does, task → which command), decks per group, weak and new cards, marks saved as opslab-cmdcards.
+- **Next:** more scenarios per topic; sign-up and accounts (update the Privacy Policy first)
 - **Phase 4:** playground, hands-on labs, certification, team/student dashboards.
 
 ## Lesson workflow

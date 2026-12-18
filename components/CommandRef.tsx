@@ -2,15 +2,18 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import Header from './Header';
-import { COMMAND_GROUPS } from '@/content/commands';
+import { COMMAND_GROUPS, type Cmd } from '@/content/commands';
+import CmdCards from './CmdCards';
 
 const NAMES = { linux: 'Linux', git: 'Git', docker: 'Docker', k8s: 'kubectl', ansible: 'Ansible', tf: 'Terraform', aws: 'AWS CLI' } as const;
 const LEARN = { linux: '/learn/linux/first-hour/', git: '/learn/git/git-basics/', docker: '/learn/docker/docker-run/', k8s: '/learn/kubernetes/k8s-workloads/', ansible: '/learn/ansible/ansible-intro/', tf: '/learn/terraform/tf-first-project/', aws: '/learn/aws/regions-vpc/' } as const;
 export default function CommandRef() {
   const [q, setQ] = useState('');
   const [g, setG] = useState('all');
+  const [view, setView] = useState<'ref' | 'cards'>('ref');
+  const tryHref = (c: Cmd) => `/playground/?run=${encodeURIComponent(c.ex)}${topic !== 'linux' ? '&mode=' + topic : ''}${c.setup ? `&setup=${encodeURIComponent(c.setup.join('\n'))}` : ''}`;
   const [topic, setTopic] = useState<'linux' | 'git' | 'ansible' | 'docker' | 'k8s' | 'tf' | 'aws'>('linux');
-  useEffect(() => { try { const qq = new URLSearchParams(window.location.search).get('q'); if (qq) setQ(qq); } catch {} }, []);
+  useEffect(() => { try { const sp = new URLSearchParams(window.location.search); const qq = sp.get('q'); if (qq) setQ(qq); if (sp.get('view') === 'cards') setView('cards'); } catch {} }, []);
   useEffect(() => { try { const tq = new URLSearchParams(window.location.search).get('topic'); if (tq === 'git' || tq === 'ansible' || tq === 'docker' || tq === 'k8s' || tq === 'tf' || tq === 'aws') setTopic(tq); } catch {} }, []);
   const TG = COMMAND_GROUPS.filter((x) => (x.topic ?? 'linux') === topic);
   const total = TG.reduce((n, x) => n + x.cmds.length, 0);
@@ -32,6 +35,11 @@ export default function CommandRef() {
         <div className="iq-modes" role="tablist" style={{ marginTop: 4 }}>
           {(['linux', 'git', 'docker', 'k8s', 'ansible', 'tf', 'aws'] as const).map((t) => <button key={t} role="tab" aria-selected={topic === t} className={topic === t ? 'on' : ''} onClick={() => { setTopic(t); setG('all'); setQ(''); }}>{NAMES[t]}</button>)}
         </div>
+        <div className="iq-modes cref-view" role="tablist" aria-label="View">
+          <button role="tab" aria-selected={view === 'ref'} className={view === 'ref' ? 'on' : ''} onClick={() => setView('ref')}>Reference</button>
+          <button role="tab" aria-selected={view === 'cards'} className={view === 'cards' ? 'on' : ''} onClick={() => setView('cards')}>Flashcards</button>
+        </div>
+        {view === 'cards' ? <CmdCards key={topic} topic={topic} name={NAMES[topic]} groups={TG} onTry={tryHref} /> : (<>
         <div className="cref-bar">
           <input type="search" placeholder="Search commands, e.g. disk, permissions, sed…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search commands" />
           <div className="iq-filters">
@@ -49,13 +57,14 @@ export default function CommandRef() {
                 <article key={c.c} className="panel cref-card">
                   <h3><code>{c.c}</code></h3>
                   <p>{c.what}</p>
-                  <div className="cref-ex"><code><span className="p">$</span> {c.ex}</code><Link className="btn" href={`/playground/?run=${encodeURIComponent(c.ex)}${topic !== 'linux' ? '&mode=' + topic : ''}${c.setup ? `&setup=${encodeURIComponent(c.setup.join('\n'))}` : ''}`}>Try it →</Link></div>
+                  <div className="cref-ex"><code><span className="p">$</span> {c.ex}</code><Link className="btn" href={tryHref(c)}>Try it →</Link></div>
                   {c.tip && <p className="cref-tip"><b>Tip:</b> {c.tip}</p>}
                 </article>
               ))}
             </div>
           </section>
         ))}
+        </>)}
         <p className="iq-count" style={{ marginTop: 28 }}>Learn them step by step in the <Link href={LEARN[topic]}>{NAMES[topic]} lessons</Link>, then practise in the <Link href="/labs/">Labs</Link>.</p>
       </main>
     </>

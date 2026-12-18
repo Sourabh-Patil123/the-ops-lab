@@ -17,6 +17,7 @@ export const PAGES: Hit[] = [
   { kind: 'Page', title: 'Labs', sub: 'Guided hands-on missions', href: '/labs/', text: 'hands-on missions exercises' },
   { kind: 'Page', title: 'Interview Prep', sub: 'Questions, flashcards, mock interview', href: '/interview/', text: 'interview questions flashcards mock' },
   { kind: 'Page', title: 'Commands', sub: 'Command reference with Try it', href: '/commands/', text: 'cheat sheet reference' },
+  { kind: 'Page', title: 'Command flashcards', sub: 'Learn commands by heart', href: '/commands/?view=cards', text: 'flashcards cards memorise remember commands quiz' },
   { kind: 'Page', title: 'Certification', sub: 'Track exams and certificates', href: '/certification/', text: 'exam test certificate quiz' },
   { kind: 'Page', title: 'Contact', sub: 'Feedback, bugs and ideas', href: '/contact/', text: 'email feedback' },
 ];
