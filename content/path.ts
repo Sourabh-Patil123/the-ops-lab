@@ -38,5 +38,5 @@ export const PATH: Week[] = [
   { n: 8, title: 'Terraform, monitoring and the capstone', goal: 'Build infrastructure as code, watch it in production, then put every tool together in one project.',
     lessons: [...L('terraform', 'tf-plan', 'tf-first-project', 'tf-variables', 'tf-meta-arguments', 'tf-state', 'tf-environments', 'tf-modules', 'tf-vpc-project', 'tf-existing', 'tf-interview'), ...L('observability', 'prometheus', 'grafana', 'alerting', 'logs-traces', 'monitoring-setup', 'obs-interview')],
     labs: ['tf-safe-apply', 'tf-lifecycle', 'tf-drift', 'tf-import', 'tf-backend-lock', 'obs-investigate'], scenarios: ['tf-destroy', 'tf-stuck-lock', 'tf-wrong-workspace', 'tf-count-shift', 'slow-search'], exams: ['terraform', 'observability'],
-    extra: [{ label: 'Mock interview', href: '/interview/' }] },
+    extra: [{ label: 'Capstone project: one app through every tool', href: '/capstone/' }, { label: 'Mock interview', href: '/interview/' }] },
 ];

@@ -8,6 +8,7 @@ export const KEYS = {
   iq: 'opslab-iq',            // interview question marks
   scen: 'opslab-scn',         // best scenario scores
   cards: 'opslab-cmdcards',   // command flashcard results
+  capstone: 'opslab-capstone', // ticked capstone checks { 'milestone:index': 1 }
   theme: 'opslab-theme',
 } as const;
 

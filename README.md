@@ -60,6 +60,7 @@ Each track runs Beginner → Intermediate → Interview prep. The full lesson li
 - **Done:** Back up and restore progress on /progress: downloads every opslab-* entry as a JSON file and merges a restored file with what the browser already has (lib/backup.ts). Nothing is uploaded.
 - **Done:** Command flashcards on /commands (Flashcards tab, or /commands/?view=cards): every command in the reference for the chosen tool, both ways round (command → what it does, task → which command), decks per group, weak and new cards, marks saved as opslab-cmdcards.
 - **Done:** DevOps in 8 weeks (/path): a week-by-week order through every lesson, lab, scenario and exam, with ticks from saved progress and a "you are here" week. The plan lives in content/path.ts; lessons listed there that are not written yet are skipped, and `npm run dev` warns about any finished lesson that is not on the path.
+- **Done:** Capstone project (/capstone): "Shopfront", a small Flask app taken through Git, Docker, Terraform (ECR, OIDC role, VPC and EKS modules), GitHub Actions with a Trivy scan, Ansible, Argo CD, Prometheus and Grafana, then an incident drill, postmortem and teardown. 9 milestones with real files, copy buttons, "done when" checks (saved as opslab-capstone) and lessons to revise. Content in content/capstone.ts.
 - **Next:** more scenarios per topic; sign-up and accounts (update the Privacy Policy first)
 - **Phase 4:** playground, hands-on labs, certification, team/student dashboards.
 

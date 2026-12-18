@@ -35,6 +35,7 @@ export default function Page() {
           <tr><td><code>opslab-iq</code></td><td>How you marked each interview question (knew it, shaky, didn&apos;t know)</td></tr>
           <tr><td><code>opslab-scn</code></td><td>Your best score in each incident scenario</td></tr>
           <tr><td><code>opslab-cmdcards</code></td><td>How you marked each command flashcard</td></tr>
+          <tr><td><code>opslab-capstone</code></td><td>Which capstone project checks you have ticked</td></tr>
           <tr><td><code>opslab-last</code></td><td>The last lesson and scene you opened, for &quot;Continue where you left off&quot;</td></tr>
           <tr><td><code>opslab-days</code></td><td>How many learning actions you did on each day, for your streak and activity chart</td></tr>
         </tbody>
