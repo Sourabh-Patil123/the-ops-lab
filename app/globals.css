@@ -484,3 +484,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .vlab{margin-left:5px}@media(max-width:1500px){.vlab{display:none}}
 .ctrl{gap:6px}.ctrl .btn{padding:9px 11px}
 @media(min-width:821px) and (max-width:1500px){.plab{display:none}}
+/* narration-synced diagrams (lib/stage.ts): the part being explained glows, the parts already covered step back */
+svg.staged>*{transition:filter .5s}
+svg.staged>.lit{filter:drop-shadow(0 0 7px color-mix(in srgb,var(--c) 55%,transparent))}
+svg.staged>.seen{filter:opacity(.72)}

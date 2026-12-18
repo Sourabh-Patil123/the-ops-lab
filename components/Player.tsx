@@ -7,6 +7,7 @@ import { TRACKS, READY, ALL_LESSONS, findLesson } from '@/content/curriculum';
 import { KEYS, read, write, logActivity } from '@/lib/progress';
 import { utter, useVoices } from '@/lib/voices';
 import { RECORDED_VOICES, clipId, recordedClips, sentencesOf, type Clips } from '@/lib/narration';
+import { fixDots, sentenceSeconds, stage, type Stage } from '@/lib/stage';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const RATES = [1, 1.25, 1.5, 0.75];
@@ -56,16 +57,7 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
   const s = scenes[si];
   const sentences = useMemo(() => sentencesOf(s.say), [s]);
   const svg = useMemo(() => s.svg(), [s]);
-  // pace: when the lesson is playing, stretch the diagram's build-up across about 70% of the narration,
-  // so each part appears while it is being talked about (never faster than drawn, at most 3x slower)
-  const pace = useMemo(() => {
-    const last = Math.max(0, ...Array.from(svg.matchAll(/--d:\s*([\d.]+)/g), (m) => parseFloat(m[1])));
-    const talk = sentences.reduce((a, x) => a + x.split(' ').length * 0.38 + 0.4, 0) / rate;
-    return last > 0 ? Math.min(3, Math.max(1, (talk * 0.7) / last)) : 1;
-  }, [svg, sentences, rate]);
-  // fixed when a scene opens: paced if the lesson is playing, normal speed when browsing by hand
-  const playingRef = useRef(false); playingRef.current = playing;
-  const scenePace = useMemo(() => (playingRef.current ? pace.toFixed(2) : '1'), [si]); // eslint-disable-line react-hooks/exhaustive-deps
+  const staged = useRef<Stage | null>(null);    // narration-synced diagram for this scene, while the lesson plays
 
   // theme colour per track
   useEffect(() => {
@@ -76,6 +68,7 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
 
   const anim = (on: boolean) => {
     const el = svgRef.current; if (!el) return;
+    if (staged.current) on ? staged.current.resume() : staged.current.pause();
     el.classList.toggle('paused', !on);
     try { on ? el.unpauseAnimations() : el.pauseAnimations(); } catch {}
   };
@@ -83,12 +76,25 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
 
   const goScene = (i: number) => { silence(); run.current++; setSi(i); setSent(0); };
 
+  // every scene: moving dots stay hidden until their motion starts
+  useEffect(() => { if (svgRef.current) fixDots(svgRef.current); }, [si]);
+  // while the lesson plays, the diagram builds in step with the narration (from the scene's first sentence)
+  useEffect(() => {
+    const el = svgRef.current;
+    if (!playing || staged.current || sent !== 0 || !el) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    try { staged.current = stage(el, sentences, rate); } catch { staged.current = null; }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playing, si]);
+  useEffect(() => () => { staged.current?.stop(); staged.current = null; }, [si]);
+
   // narration engine: speaks the current sentence, then advances
   useEffect(() => {
     if (!playing) return;
     const my = ++run.current;
     const alive = () => my === run.current;
     if (sent >= sentences.length) {
+      staged.current?.showAll();
       if (guided && si < scenes.length - 1) timer.current = setTimeout(() => alive() && goScene(si + 1), 900);
       else { if (si === scenes.length - 1) mark(lesson!.id); setPlaying(false); }
       return;
@@ -97,6 +103,7 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
     const ms = sentences[sent].split(' ').length * 380 / rate + 400;
     const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
     const id = recorded ? clipId(sentences[sent], recorded) : '';
+    staged.current?.sentence(sent, recorded && clips![recorded].has(id) ? sentenceSeconds(sentences[sent], rate) : ms / 1000);
     if (voice && recorded && clips![recorded].has(id)) {
       // recorded AI voice: one mp3 per sentence; fall back to the browser voice if it cannot play
       const a = audio.current ?? (audio.current = new Audio());
@@ -206,7 +213,7 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
             </div>
             <div className="fig">
               {/* key forces a fresh SVG so CSS/SMIL animations restart on every scene */}
-              <svg key={`${lesson!.id}-${si}`} ref={svgRef} style={{ ['--pace' as string]: scenePace }} role="img" aria-label={`Diagram: ${s.t}. ${s.key.replace(/<[^>]+>/g, '')}`} viewBox="0 0 720 390" preserveAspectRatio="xMidYMid meet" dangerouslySetInnerHTML={{ __html: svg }} />
+              <svg key={`${lesson!.id}-${si}`} ref={svgRef} role="img" aria-label={`Diagram: ${s.t}. ${s.key.replace(/<[^>]+>/g, '')}`} viewBox="0 0 720 390" preserveAspectRatio="xMidYMid meet" dangerouslySetInnerHTML={{ __html: svg }} />
               </div>
             <div className={`cap ${cc ? '' : 'off'}`}><span>{sentences[Math.min(sent, sentences.length - 1)]}</span></div>
             <div className="steps">
