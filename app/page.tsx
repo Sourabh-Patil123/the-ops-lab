@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import Header from '@/components/Header';
 import { TRACKS, READY, ALL_LESSONS } from '@/content/curriculum';
+import TrackGrid, { ContinueCard } from '@/components/TrackGrid';
 
 export default function Home() {
   const first = READY[0];
@@ -10,6 +11,7 @@ export default function Home() {
       <section className="hero">
         <div className="hero-in">
           <div>
+            <ContinueCard />
             <h1>See how the DevOps stack really works.</h1>
             <p>Animated, narrated lessons that take you from Linux to Kubernetes, CI/CD, AWS, Terraform and Grafana, one scene at a time. For beginners, working engineers and interview prep.</p>
             <Link className="btn" href={`/learn/${first.track.id}/${first.lesson.id}/`}>Start with {first.lesson.t} →</Link>{' '}<Link className="btn" href="/playground/" style={{ background: 'var(--card)', color: 'var(--ink)', border: '1px solid var(--line)', marginLeft: 8 }}>Open the Playground</Link>
@@ -26,18 +28,7 @@ export default function Home() {
           </div>
         </div>
       </section>
-      <div className="grid">
-        {TRACKS.map((t, i) => (
-          <div className="tcard" key={t.id} style={{ ['--tc' as string]: t.color }}>
-            <small style={{ color: t.color, fontWeight: 600 }}>Track {i + 1}</small>
-            <h3>{t.name}</h3>
-            <p>{t.blurb}</p>
-            {t.lessons.map((l) => l.scenes
-              ? <Link key={l.id} href={`/learn/${t.id}/${l.id}/`}><span>{l.t}</span><em>{l.min} min</em></Link>
-              : <a key={l.id} className="soon"><span>{l.t}</span><em>soon</em></a>)}
-          </div>
-        ))}
-      </div>
+      <TrackGrid />
     </>
   );
 }

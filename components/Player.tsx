@@ -4,18 +4,21 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Header from './Header';
 import { TRACKS, READY, ALL_LESSONS, findLesson } from '@/content/curriculum';
+import { KEYS, read, write, logActivity } from '@/lib/progress';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const RATES = [1, 1.25, 1.5, 0.75];
 
 function useDone() {
   const [done, setDone] = useState<Record<string, number>>({});
-  useEffect(() => { try { setDone(JSON.parse(localStorage.getItem('opslab-done') || '{}')); } catch {} }, []);
-  const mark = useCallback((id: string) => setDone((d) => {
+  useEffect(() => { setDone(read(KEYS.done, {})); }, []);
+  const mark = useCallback((id: string) => {
+    const d = read<Record<string, number>>(KEYS.done, {});
+    if (!d[id]) logActivity();
     const n = { ...d, [id]: 1 };
-    try { localStorage.setItem('opslab-done', JSON.stringify(n)); } catch {}
-    return n;
-  }), []);
+    write(KEYS.done, n);
+    setDone(n);
+  }, []);
   return [done, mark] as const;
 }
 
@@ -89,6 +92,8 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
 
   useEffect(() => () => silence(), []);
   useEffect(() => { anim(true); }, [si]);
+  // remember where the visitor is, for "Continue where you left off"
+  useEffect(() => { write(KEYS.last, { track: trackId, lesson: lessonId, scene: si, at: Date.now() }); }, [trackId, lessonId, si]);
 
   const togglePlay = () => {
     if (playing) { silence(); run.current++; setPlaying(false); anim(false); }

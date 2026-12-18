@@ -344,3 +344,16 @@ b.m-knew{color:#2f9e5b}b.m-shaky{color:#d08a18}b.m-no{color:#c0262c}
 /* long stat values wrap instead of running into the next tile; blank lines in code keep their height */
 .cmd div:empty{min-height:1em}
 @media(max-width:820px){.stat b{display:block;white-space:normal;overflow-wrap:anywhere;font-size:15px;line-height:1.25}}
+/* home: continue card + per-track progress */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.continue{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--brand);border-radius:14px;padding:14px 16px;margin-bottom:22px}
+.continue small{display:block;color:var(--brand);font-weight:600;font-size:12.5px;text-transform:uppercase;letter-spacing:.04em}
+.continue b{display:block;font:600 18px/1.25 'Space Grotesk',Inter,sans-serif}
+.continue span{color:var(--mute);font-size:13.5px}
+.continue-r{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.continue-prog{min-width:150px}.continue-prog .prog{margin:6px 0 0}
+.hero .continue .btn{margin:0}
+.tprog{display:flex;align-items:center;gap:8px;margin:0 0 8px}.tprog .prog{flex:1;margin:0}.tprog small{color:var(--mute);font-size:12.5px}
+.tcard a .tick{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;border:2px solid var(--line);margin-right:8px;font-size:10px;font-style:normal;color:#fff;}
+.tcard a.done .tick{background:#12a150;border-color:#12a150}
+.tcard a>span{flex:1;min-width:0;display:flex;align-items:flex-start}.tcard a .tick{flex:none;margin-top:2px}.tcard a em{flex:none}

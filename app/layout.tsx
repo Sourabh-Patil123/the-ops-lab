@@ -1,10 +1,16 @@
 import './globals.css';
 import type { Metadata } from 'next';
 import Footer from '@/components/Footer';
+import { SITE_URL, SITE_NAME, SITE_DESC, OG } from '@/lib/site';
 
 export const metadata: Metadata = {
-  title: 'The Ops Lab',
-  description: 'Animated, narrated DevOps lessons: Linux, Networking, Git, Docker, Kubernetes, CI/CD, AWS, Terraform, Prometheus and Grafana.',
+  metadataBase: new URL(SITE_URL),
+  title: SITE_NAME,
+  description: SITE_DESC,
+  applicationName: SITE_NAME,
+  keywords: ['DevOps', 'Linux', 'Docker', 'Kubernetes', 'CI/CD', 'Jenkins', 'AWS', 'Terraform', 'Ansible', 'Prometheus', 'Grafana', 'Git', 'DevOps interview questions', 'learn DevOps'],
+  openGraph: { type: 'website', siteName: SITE_NAME, title: SITE_NAME, description: SITE_DESC, url: '/', locale: 'en_IN', images: [OG] },
+  twitter: { card: 'summary_large_image', title: SITE_NAME, description: SITE_DESC, images: ['/og.png'] },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

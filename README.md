@@ -54,6 +54,7 @@ Each track runs Beginner → Intermediate → Interview prep. The full lesson li
 - **Done:** Terraform stage 1 from lectures 101-107: 6 new lessons (first project done safely, variables/types/functions, count/for_each/lifecycle, workspaces and remote state, VPC + ALB project, existing infrastructure). Site total: 83 lessons.
 - **Done:** Project lessons stage 2 from lectures 100 and 108-110: monitoring setup (kube-prometheus-stack, node_exporter, Alloy), CodePipeline to a three-tier app, ECR to ECS Fargate with CI/CD, and a DevSecOps pipeline to EKS. Site total: 87 lessons.
 - **Done:** Terraform practice (stages 3-4): a full Terraform Playground simulator (init/fmt/validate, saved plans, count and tfvars, workspaces, S3 backend migration, stuck lock + force-unlock, drift with -refresh-only, -replace, import blocks with generated config, state list/show/mv/rm), 4 Terraform labs (31 total), Terraform and AWS CLI tabs on the Commands page (24 + 12 commands, with new ECR/ECS/SSM/CodePipeline commands in the AWS simulator), 26 interview questions (Terraform 40, AWS 31, Prometheus & Grafana 30), 4 scenarios (22 total) and 20 Terraform exam questions (60). Site total: 87 lessons, 10 tracks.
+- **Done:** Home page progress: ticks on finished lessons, a progress bar per track and a "Continue where you left off" card (lib/progress.ts saves the last lesson opened). Sharing and search engines: link preview image (app/og.png, built at build time), favicon (app/icon.svg), sitemap.xml, robots.txt, and a description and canonical URL for every lesson page.
 - **Next:** more scenarios per topic; flashcards for commands; sign-up and accounts (update the Privacy Policy first)
 - **Phase 4:** playground, hands-on labs, certification, team/student dashboards.
 
@@ -81,13 +82,15 @@ Each track runs Beginner → Intermediate → Interview prep. The full lesson li
 ## Project layout
 
 ```
-app/                     pages (home, /learn/[track]/[lesson], /playground)
+app/                     pages (home, /learn/[track]/[lesson], /playground), sitemap.ts, robots.ts, og.png (share image), icon.svg
 components/Playground.tsx pretend terminal: Linux, Docker and kubectl simulators
 components/Player.tsx    lesson player: scenes, narration, captions, progress
 components/Header.tsx
 content/curriculum.ts    10 tracks and every lesson
 content/lessons/*.ts     one file per finished lesson
 lib/svg.ts               drawing helpers for animated scenes
+lib/progress.ts          saved-progress keys, activity log and streak helpers
+lib/site.ts              site URL, name and description (change SITE_URL if the domain changes)
 ```
 
 Narration uses the browser's built-in speech voice. Progress and your day/night theme choice are saved in the browser.
