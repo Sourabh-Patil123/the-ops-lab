@@ -64,6 +64,8 @@ Each track runs Beginner → Intermediate → Interview prep. The full lesson li
 - **Done:** 4 new lessons: Python for automation and YAML and JSON (Linux track), Secrets management with Vault, Secrets Manager, OIDC and External Secrets, and a hands-on cloud cost waste hunt (AWS track). All four are on the 8-week path. Site total: 91 lessons.
 - **Done:** Accessibility pass (axe-core, WCAG 2 AA, light and dark, desktop and phone: no violations on the main pages): text colours that keep 4.5:1 contrast (--brand-tx, --brand-bg, --c-tx, --tc-tx in globals.css; --brand stays the decorative orange), a main landmark and "Skip to content" link on every page, heading order, visible keyboard focus, labelled diagrams and logo link, underlined links in body text, keyboard-scrollable code, and reduced motion respected site-wide. Phone header fits on one row on lesson pages.
 - **Done:** Upgraded Next.js 14.2 → 16.5.3 (includes the December 2026 security fixes) and React 18 → 19. Builds use Turbopack; lesson pages read `params` as a Promise; `npm run lint` (removed from Next 16) is replaced by `npm run typecheck`. Needs Node 20.9 or newer.
+- **Done:** Recorded AI narration, ready to switch on: `npm run voice` (scripts/make-voice.mts) records every narration sentence with Google Cloud Text-to-Speech (voice in lib/narration.ts) into public/voice/<id>.mp3 plus manifest.json. Needs GOOGLE_TTS_API_KEY or a network secret for texttospeech.googleapis.com. Only new or changed sentences are recorded (files are named by a hash of the text); `--dry` counts, `--prune` removes clips for text that no longer exists. Once clips exist, the player uses them by default and falls back to the browser voice for anything missing.
+- **Done:** Calmer, narration-paced diagrams: helpers write each element's delay as --d (seconds) and the player sets --pace, so while a lesson plays the drawing builds up over about 70% of the scene's narration (1x to 3x slower); browsing by hand stays at normal speed. Softer pop-in and slower flowing wires.
 - **Next:** more scenarios per topic; sign-up and accounts (update the Privacy Policy first)
 - **Phase 4:** playground, hands-on labs, certification, team/student dashboards.
 
@@ -71,9 +73,9 @@ Each track runs Beginner → Intermediate → Interview prep. The full lesson li
 
 1. **Pick the topic** in `content/curriculum.ts` (each planned lesson is a `soon(...)` entry).
 2. **Write the script:** 6 to 8 scenes, each with narration, a key idea and a real command.
-3. **Draw the scenes** with the helpers in `lib/svg.ts` (`node`, `zone`, `wire`, `dot`, `term`, `meter`, …) on a 720×390 canvas.
+3. **Draw the scenes** with the helpers in `lib/svg.ts` (for custom elements use `d(seconds)` or `style="--d:0.4"`, not `animation-delay`, so the timing follows the narration) (`node`, `zone`, `wire`, `dot`, `term`, `meter`, …) on a 720×390 canvas.
 4. **Add the file** `content/lessons/<id>.ts` and swap the `soon(...)` entry for the import.
-5. **Check** on desktop and phone with `npm run dev`, then push. Vercel deploys it.
+5. **Check** on desktop and phone with `npm run dev`, run `npm run voice` to record the new narration, then push. Vercel deploys it.
 
 ## How a scene is defined
 

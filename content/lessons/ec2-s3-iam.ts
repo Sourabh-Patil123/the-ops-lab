@@ -53,7 +53,7 @@ export const ec2S3Iam: Lesson = {
       cmd: '$ aws s3api put-bucket-versioning --bucket shop-backups-prod \\\n    --versioning-configuration Status=Enabled\n$ aws s3 presign s3://shop-backups-prod/report.pdf --expires-in 600',
       svg: () =>
         [['Block public access', 'no accidental leaks'], ['Versioning', 'undo deletes'], ['Encryption', 'on by default'], ['Lifecycle rules', 'Standard → IA → Glacier']].map(([t, s], i) => node(30, 40 + i * 78, 260, 60, t, s, 0.2 + i * 0.3, 'var(--cz)')).join('') +
-        [['Standard', 1, '0 – 30 days'], ['Infrequent Access', 0.55, '30 – 90 days'], ['Glacier', 0.18, '90+ days']].map(([t, f, s], i) => `<g class="pop" ${d(1.4 + i * 0.3)}><text class="h" x="340" y="${88 + i * 80}">${t}</text><rect class="grow" style="animation-delay:${1.5 + i * 0.3}s" x="340" y="${98 + i * 80}" width="${f * 340}" height="22" rx="6" fill="var(--c)"/><text class="s" x="340" y="${138 + i * 80}">${s} · cost ${['$$$', '$$', '$'][i]}</text></g>`).join(''),
+        [['Standard', 1, '0 – 30 days'], ['Infrequent Access', 0.55, '30 – 90 days'], ['Glacier', 0.18, '90+ days']].map(([t, f, s], i) => `<g class="pop" ${d(1.4 + i * 0.3)}><text class="h" x="340" y="${88 + i * 80}">${t}</text><rect class="grow" style="--d:${1.5 + i * 0.3}" x="340" y="${98 + i * 80}" width="${f * 340}" height="22" rx="6" fill="var(--c)"/><text class="s" x="340" y="${138 + i * 80}">${s} · cost ${['$$$', '$$', '$'][i]}</text></g>`).join(''),
     },
     {
       tag: 'IAM', n: 'Policies', t: 'IAM policies say who can do what',

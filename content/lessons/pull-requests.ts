@@ -80,7 +80,7 @@ export const pullRequests: Lesson = {
       key: 'Keep PRs <b>small, described and short-lived</b>. Big changes go in behind feature flags, piece by piece.',
       cmd: '## What\nAdd product search API\n## Why\nCloses #42, users can\'t find items\n## How to test\ncurl "/api/search?q=shoe"',
       svg: () =>
-        [['40 lines', 0.15, '12 min · 4 useful comments'], ['300 lines', 0.45, '40 min · 6 comments'], ['3,000 lines', 1, '3 days · "LGTM 👍"']].map(([t, f, s], i) => `<g class="pop" ${d(0.3 + i * 0.5)}><text class="h" x="40" y="${86 + i * 90}">${t}</text><rect x="170" y="${66 + i * 90}" width="400" height="30" rx="8" fill="var(--zone)"/><rect class="grow" style="animation-delay:${0.4 + i * 0.5}s" x="170" y="${66 + i * 90}" width="${400 * f}" height="30" rx="8" fill="${i === 2 ? '#e5383b' : 'var(--c)'}"/><text class="s" x="170" y="${118 + i * 90}">${s}</text></g>`).join('') +
+        [['40 lines', 0.15, '12 min · 4 useful comments'], ['300 lines', 0.45, '40 min · 6 comments'], ['3,000 lines', 1, '3 days · "LGTM 👍"']].map(([t, f, s], i) => `<g class="pop" ${d(0.3 + i * 0.5)}><text class="h" x="40" y="${86 + i * 90}">${t}</text><rect x="170" y="${66 + i * 90}" width="400" height="30" rx="8" fill="var(--zone)"/><rect class="grow" style="--d:${0.4 + i * 0.5}" x="170" y="${66 + i * 90}" width="${400 * f}" height="30" rx="8" fill="${i === 2 ? '#e5383b' : 'var(--c)'}"/><text class="s" x="170" y="${118 + i * 90}">${s}</text></g>`).join('') +
         txt(360, 350, 'Review quality drops as size grows', 'h', 2),
     },
   ],

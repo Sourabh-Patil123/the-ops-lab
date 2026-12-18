@@ -51,7 +51,7 @@ export const k8sInterview: Lesson = {
       key: '<b>Requests</b> drive scheduling. <b>Limits</b> cap usage: CPU is <b>throttled</b>, memory is <b>killed</b>.',
       cmd: 'resources:\n  requests: { cpu: 250m, memory: 256Mi }\n  limits:   { memory: 512Mi }',
       svg: () => q(4, 'What are resource requests and limits?') +
-        `<g class="pop" ${d(0.2)}><rect x="60" y="110" width="600" height="60" rx="10" fill="var(--zone)"/><rect class="grow" style="animation-delay:.4s" x="60" y="110" width="200" height="60" rx="10" fill="var(--c)"/><text x="160" y="146" text-anchor="middle" style="fill:#fff;font-weight:600">request 256Mi</text><line x1="460" y1="96" x2="460" y2="184" stroke="#e5383b" stroke-width="3" stroke-dasharray="6 4"/><text class="s" x="460" y="206" text-anchor="middle" style="fill:#e5383b;font-weight:600">limit 512Mi</text></g>` +
+        `<g class="pop" ${d(0.2)}><rect x="60" y="110" width="600" height="60" rx="10" fill="var(--zone)"/><rect class="grow" style="--d:.4" x="60" y="110" width="200" height="60" rx="10" fill="var(--c)"/><text x="160" y="146" text-anchor="middle" style="fill:#fff;font-weight:600">request 256Mi</text><line x1="460" y1="96" x2="460" y2="184" stroke="#e5383b" stroke-width="3" stroke-dasharray="6 4"/><text class="s" x="460" y="206" text-anchor="middle" style="fill:#e5383b;font-weight:600">limit 512Mi</text></g>` +
         node(60, 250, 280, 70, 'CPU over limit', 'throttled · slower', 1.2, 'var(--card)', '#e0a100') + node(380, 250, 280, 70, 'Memory over limit', 'OOMKilled · exit 137', 1.5, 'var(--card)', '#e5383b'),
     },
     {

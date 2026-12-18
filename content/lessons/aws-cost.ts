@@ -3,7 +3,7 @@ import { d, node, zone, wire, dot, txt, term, cross } from '@/lib/svg';
 import type { Lesson } from '@/content/types';
 
 const hbar = (y, label, v, max, del, col = 'var(--c)', unit = '$') =>
-  `<g class="pop" ${d(del)}><text class="h" x="40" y="${y + 22}">${label}</text><rect class="grow" style="animation-delay:${del + 0.1}s" x="240" y="${y}" width="${(v / max) * 360}" height="32" rx="6" fill="${col}"/><text class="m" x="${250 + (v / max) * 360}" y="${y + 22}">${unit}${v.toLocaleString('en-US')}</text></g>`;
+  `<g class="pop" ${d(del)}><text class="h" x="40" y="${y + 22}">${label}</text><rect class="grow" style="--d:${del + 0.1}" x="240" y="${y}" width="${(v / max) * 360}" height="32" rx="6" fill="${col}"/><text class="m" x="${250 + (v / max) * 360}" y="${y + 22}">${unit}${v.toLocaleString('en-US')}</text></g>`;
 
 export const awsCost: Lesson = {
   id: 'aws-cost', t: 'Cloud Cost Basics', min: 8, lvl: 'Beginner',
@@ -65,7 +65,7 @@ export const awsCost: Lesson = {
       key: '<b>Budgets + anomaly alerts</b> catch surprises; <b>tags</b> show who spends what. Visibility changes behaviour.',
       cmd: '$ aws budgets create-budget --account-id 123456789012 --budget file://budget.json \\\n    --notifications-with-subscribers file://alerts.json',
       svg: () =>
-        `<g class="pop" ${d(0.2)}><rect x="60" y="80" width="600" height="40" rx="8" fill="var(--zone)"/><rect class="grow" style="animation-delay:.3s" x="60" y="80" width="510" height="40" rx="8" fill="var(--c)"/><line x1="540" y1="66" x2="540" y2="134" stroke="#e0a100" stroke-width="3"/><line x1="660" y1="66" x2="660" y2="134" stroke="#e5383b" stroke-width="3"/><text class="s" x="540" y="154" text-anchor="middle">80% alert</text><text class="s" x="660" y="154" text-anchor="middle">budget</text></g>` +
+        `<g class="pop" ${d(0.2)}><rect x="60" y="80" width="600" height="40" rx="8" fill="var(--zone)"/><rect class="grow" style="--d:.3" x="60" y="80" width="510" height="40" rx="8" fill="var(--c)"/><line x1="540" y1="66" x2="540" y2="134" stroke="#e0a100" stroke-width="3"/><line x1="660" y1="66" x2="660" y2="134" stroke="#e5383b" stroke-width="3"/><text class="s" x="540" y="154" text-anchor="middle">80% alert</text><text class="s" x="660" y="154" text-anchor="middle">budget</text></g>` +
         [['team: payments', '$4,100'], ['team: search', '$2,900'], ['env: dev', '$1,800'], ['untagged', '$3,600']].map(([t, s], i) => node(60 + i * 152, 210, 140, 64, t, s, 1 + i * 0.2, i === 3 ? 'var(--card)' : 'var(--cz)', i === 3 ? '#e5383b' : 'var(--c)')).join('') +
         txt(360, 320, 'untagged spend is the first thing to fix', 's', 2),
     },

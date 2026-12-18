@@ -12,7 +12,7 @@ const msg = (y, right, label, del, col = 'var(--c)') => {
   return `<g class="pop" ${d(del)}><line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${col}" stroke-width="2.5"/><path d="${head}" fill="none" stroke="${col}" stroke-width="2.5"/><text class="m" x="360" y="${y - 9}" text-anchor="middle">${label}</text></g>`;
 };
 const bar = (x, y, w, label, ms, del, col) =>
-  `<g class="pop" ${d(del)}><rect class="grow" style="animation-delay:${del + 0.2}s" x="${x}" y="${y}" width="${w}" height="34" rx="6" fill="${col}"/><text x="${x + w / 2}" y="${y + 22}" text-anchor="middle" style="fill:#fff;font-weight:600;font-size:12.5px">${label}</text><text class="s" x="${x + w / 2}" y="${y + 54}" text-anchor="middle">${ms}</text></g>`;
+  `<g class="pop" ${d(del)}><rect class="grow" style="--d:${del + 0.2}" x="${x}" y="${y}" width="${w}" height="34" rx="6" fill="${col}"/><text x="${x + w / 2}" y="${y + 22}" text-anchor="middle" style="fill:#fff;font-weight:600;font-size:12.5px">${label}</text><text class="s" x="${x + w / 2}" y="${y + 54}" text-anchor="middle">${ms}</text></g>`;
 
 export const requestJourney: Lesson = {
   id: 'request-journey', t: 'How a Request Reaches a Server', min: 10, lvl: 'Beginner',

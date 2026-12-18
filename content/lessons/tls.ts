@@ -69,7 +69,7 @@ export const tls: Lesson = {
         node(30, 140, 150, 70, 'certbot', 'on your server', 0.1) + wire('M180 160 L300 110', 0.5) + node(300, 70, 160, 70, "Let's Encrypt", 'ACME server', 0.7, 'var(--cz)') +
         wire('M380 140 L380 200', 1.1) + node(300, 200, 160, 60, 'Challenge', 'GET /.well-known/…', 1.3) + wire('M300 230 L180 190', 1.7) +
         wire('M460 105 L530 160', 2.1) + cert(530, 140, 'shop.example.com', 'valid 90 days', 2.3, true) +
-        `<g class="pop" ${d(2.7)}><rect x="30" y="300" width="660" height="14" rx="7" fill="var(--zone)"/><rect class="grow" style="animation-delay:2.8s" x="30" y="300" width="440" height="14" rx="7" fill="var(--c)"/><text class="s" x="470" y="336" text-anchor="middle">renew at day 60</text><text class="s" x="690" y="336" text-anchor="end">expires day 90</text></g>`,
+        `<g class="pop" ${d(2.7)}><rect x="30" y="300" width="660" height="14" rx="7" fill="var(--zone)"/><rect class="grow" style="--d:2.8" x="30" y="300" width="440" height="14" rx="7" fill="var(--c)"/><text class="s" x="470" y="336" text-anchor="middle">renew at day 60</text><text class="s" x="690" y="336" text-anchor="end">expires day 90</text></g>`,
     },
     {
       tag: 'DEBUG', n: 'Common errors', t: 'The three TLS errors you will meet',

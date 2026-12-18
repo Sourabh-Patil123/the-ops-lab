@@ -33,7 +33,7 @@ export const prometheus: Lesson = {
       svg: () =>
         zone(20, 40, 220, 280, 'COUNTER', 0.1) + spark(40, 110, 180, 140, [1, 2, 4, 5, 7, 9, 10, 13], 0.3) + txt(130, 290, 'requests_total', 'm', 0.5) +
         zone(250, 40, 220, 280, 'GAUGE', 0.6) + spark(270, 110, 180, 140, [5, 8, 6, 9, 4, 7, 10, 6], 0.8, '#0e7490') + txt(360, 290, 'memory_bytes', 'm', 1) +
-        zone(480, 40, 220, 280, 'HISTOGRAM', 1.1) + [12, 40, 70, 30, 10, 4].map((v, i) => `<rect class="grow" style="animation-delay:${1.3 + i * 0.1}s;transform-origin:bottom;transform-box:fill-box" x="${500 + i * 30}" y="${250 - v * 2}" width="24" height="${v * 2}" rx="3" fill="var(--c)"/>`).join('') + txt(590, 290, 'duration buckets', 'm', 1.6),
+        zone(480, 40, 220, 280, 'HISTOGRAM', 1.1) + [12, 40, 70, 30, 10, 4].map((v, i) => `<rect class="grow" style="--d:${1.3 + i * 0.1};transform-origin:bottom;transform-box:fill-box" x="${500 + i * 30}" y="${250 - v * 2}" width="24" height="${v * 2}" rx="3" fill="var(--c)"/>`).join('') + txt(590, 290, 'duration buckets', 'm', 1.6),
     },
     {
       tag: 'FORMAT', n: '/metrics', t: 'Apps expose metrics as plain text',

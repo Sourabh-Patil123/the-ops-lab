@@ -44,7 +44,7 @@ export const ipCidr: Lesson = {
       cmd: '/16 → 65,536    /20 → 4,096    /24 → 256\n/26 → 64        /28 → 16       /32 → 1 (one host)',
       svg: () => {
         const R = [['/16', 65536], ['/20', 4096], ['/24', 256], ['/26', 64], ['/28', 16]];
-        return R.map(([p, n], i) => { const w = Math.max(8, (Math.log2(n) / 16) * 520); return `<g class="pop" ${d(0.2 + i * 0.3)}><text class="h" x="40" y="${70 + i * 58}">${p}</text><rect class="grow" style="animation-delay:${0.3 + i * 0.3}s" x="100" y="${50 + i * 58}" width="${w}" height="30" rx="6" fill="var(--c)" opacity="${1 - i * 0.12}"/><text class="m" x="${110 + w}" y="${71 + i * 58}">${n.toLocaleString('en-US')}</text></g>`; }).join('') +
+        return R.map(([p, n], i) => { const w = Math.max(8, (Math.log2(n) / 16) * 520); return `<g class="pop" ${d(0.2 + i * 0.3)}><text class="h" x="40" y="${70 + i * 58}">${p}</text><rect class="grow" style="--d:${0.3 + i * 0.3}" x="100" y="${50 + i * 58}" width="${w}" height="30" rx="6" fill="var(--c)" opacity="${1 - i * 0.12}"/><text class="m" x="${110 + w}" y="${71 + i * 58}">${n.toLocaleString('en-US')}</text></g>`; }).join('') +
           txt(360, 360, 'bar length on a log scale: each row is far smaller than the one above', 's', 2);
       },
     },

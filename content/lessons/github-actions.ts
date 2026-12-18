@@ -76,8 +76,8 @@ export const githubActions: Lesson = {
       key: 'Cache keyed on the <b>lockfile hash</b>; add <code>concurrency</code> to cancel stale runs.',
       cmd: '- uses: actions/setup-node@v4\n  with: { node-version: 22, cache: npm }\nconcurrency:\n  group: ${{ github.workflow }}-${{ github.ref }}\n  cancel-in-progress: true',
       svg: () =>
-        `<g class="pop" ${d(0.2)}><text class="h" x="40" y="96">no cache</text><rect class="grow" style="animation-delay:.3s" x="170" y="76" width="480" height="32" rx="6" fill="#e5383b"/><text class="m" x="660" y="98">95 s</text></g>` +
-        `<g class="pop" ${d(0.8)}><text class="h" x="40" y="166">cache hit</text><rect class="grow" style="animation-delay:.9s" x="170" y="146" width="60" height="32" rx="6" fill="var(--c)"/><text class="m" x="240" y="168">12 s</text></g>` +
+        `<g class="pop" ${d(0.2)}><text class="h" x="40" y="96">no cache</text><rect class="grow" style="--d:.3" x="170" y="76" width="480" height="32" rx="6" fill="#e5383b"/><text class="m" x="660" y="98">95 s</text></g>` +
+        `<g class="pop" ${d(0.8)}><text class="h" x="40" y="166">cache hit</text><rect class="grow" style="--d:.9" x="170" y="146" width="60" height="32" rx="6" fill="var(--c)"/><text class="m" x="240" y="168">12 s</text></g>` +
         node(170, 230, 380, 70, 'key: npm-linux-${{ hashFiles(package-lock.json) }}', 'same lockfile → same cache', 1.4, 'var(--cz)'),
     },
   ],

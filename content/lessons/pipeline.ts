@@ -35,7 +35,7 @@ export const pipeline: Lesson = {
         stage(30, 80, 300, 'Checkout', 'actions/checkout · 2 s', 0.2) + stage(390, 80, 300, 'Install deps', 'npm ci · cache hit · 9 s', 0.7) +
         stage(30, 180, 300, 'Compile', 'npm run build · 21 s', 1.2) + stage(390, 180, 300, 'Docker build', 'app:a1f9c2e · 16 s', 1.7, 'run') +
         wire('M330 109 L390 109', 0.6) + wire('M540 138 Q540 160 180 160 L180 180', 1.1) + wire('M330 209 L390 209', 1.6) +
-        `<g class="pop" ${d(2.2)}><rect x="30" y="290" width="660" height="14" rx="7" fill="var(--zone)"/><rect class="grow" style="animation-delay:2.3s" x="30" y="290" width="560" height="14" rx="7" fill="var(--c)"/></g>` + txt(360, 330, 'build 85% · 48 s', 's', 2.4),
+        `<g class="pop" ${d(2.2)}><rect x="30" y="290" width="660" height="14" rx="7" fill="var(--zone)"/><rect class="grow" style="--d:2.3" x="30" y="290" width="560" height="14" rx="7" fill="var(--c)"/></g>` + txt(360, 330, 'build 85% · 48 s', 's', 2.4),
     },
     {
       tag: 'TEST', n: 'Test', t: 'Tests guard the gate',

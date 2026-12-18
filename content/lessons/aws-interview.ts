@@ -51,7 +51,7 @@ export const awsInterview: Lesson = {
       key: 'Choose by <b>access frequency</b>; automate moves with <b>lifecycle rules</b> or <b>Intelligent-Tiering</b>.',
       cmd: '"Transitions": [\n  { "Days": 30,  "StorageClass": "STANDARD_IA" },\n  { "Days": 180, "StorageClass": "DEEP_ARCHIVE" }\n]',
       svg: () => q(4, 'Which S3 storage class would you use?') +
-        [['Standard', 'daily use', 1], ['Intelligent-Tiering', 'unknown pattern', 0.8], ['Standard-IA', '~monthly', 0.55], ['Glacier Flexible', 'archives, hours', 0.2], ['Glacier Deep Archive', 'years, 12 h', 0.06]].map(([t, s, f], i) => `<g class="pop" ${d(0.3 + i * 0.25)}><text class="h" x="40" y="${108 + i * 52}">${t}</text><text class="s" x="40" y="${126 + i * 52}">${s}</text><rect class="grow" style="animation-delay:${0.4 + i * 0.25}s" x="300" y="${92 + i * 52}" width="${Math.max(10, f * 360)}" height="24" rx="6" fill="var(--c)" opacity="${1 - i * 0.12}"/></g>`).join('') + txt(480, 365, 'bar = relative storage price', 's', 1.8),
+        [['Standard', 'daily use', 1], ['Intelligent-Tiering', 'unknown pattern', 0.8], ['Standard-IA', '~monthly', 0.55], ['Glacier Flexible', 'archives, hours', 0.2], ['Glacier Deep Archive', 'years, 12 h', 0.06]].map(([t, s, f], i) => `<g class="pop" ${d(0.3 + i * 0.25)}><text class="h" x="40" y="${108 + i * 52}">${t}</text><text class="s" x="40" y="${126 + i * 52}">${s}</text><rect class="grow" style="--d:${0.4 + i * 0.25}" x="300" y="${92 + i * 52}" width="${Math.max(10, f * 360)}" height="24" rx="6" fill="var(--c)" opacity="${1 - i * 0.12}"/></g>`).join('') + txt(480, 365, 'bar = relative storage price', 's', 1.8),
     },
     {
       tag: 'Q5', n: "Can't SSH", t: 'You cannot reach an EC2 instance. Walk me through it.',

@@ -49,7 +49,7 @@ export const obsInterview: Lesson = {
       key: '<b>Averages lie.</b> Use <b>p50</b> for typical and <b>p95/p99</b> for the tail users actually complain about.',
       cmd: 'histogram_quantile(0.99, sum by (le) (rate(http_request_duration_seconds_bucket[5m])))',
       svg: () => q(4, 'Why use percentiles instead of averages for latency?') +
-        Array.from({ length: 40 }, (_, i) => { const v = i < 30 ? 20 + ((i * 37) % 30) : i < 38 ? 60 + ((i * 13) % 50) : 190 + i; return `<rect class="grow" style="animation-delay:${0.2 + i * 0.02}s;transform-origin:bottom;transform-box:fill-box" x="${60 + i * 15}" y="${320 - v}" width="11" height="${v}" rx="2" fill="${i >= 38 ? '#e5383b' : 'var(--c)'}" opacity="${i >= 38 ? 1 : 0.75}"/>`; }).join('') +
+        Array.from({ length: 40 }, (_, i) => { const v = i < 30 ? 20 + ((i * 37) % 30) : i < 38 ? 60 + ((i * 13) % 50) : 190 + i; return `<rect class="grow" style="--d:${0.2 + i * 0.02};transform-origin:bottom;transform-box:fill-box" x="${60 + i * 15}" y="${320 - v}" width="11" height="${v}" rx="2" fill="${i >= 38 ? '#e5383b' : 'var(--c)'}" opacity="${i >= 38 ? 1 : 0.75}"/>`; }).join('') +
         `<line class="pop" ${d(1.2)} x1="60" y1="270" x2="660" y2="270" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 5"/>` + txt(140, 262, 'average looks fine', 's', 1.3) + txt(590, 90, 'p99: 2.4 s', 'h', 1.5),
     },
     {

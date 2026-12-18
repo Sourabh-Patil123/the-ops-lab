@@ -3,7 +3,7 @@ import { d, node, zone, wire, dot, txt, term, cross } from '@/lib/svg';
 import type { Lesson } from '@/content/types';
 
 const span = (x, y, w, t, del, col = 'var(--c)') =>
-  `<g class="pop" ${d(del)}><rect class="grow" style="animation-delay:${del}s" x="${x}" y="${y}" width="${w}" height="30" rx="6" fill="${col}"/><text x="${x + 10}" y="${y + 20}" style="fill:#fff;font-size:12px;font-weight:600">${t}</text></g>`;
+  `<g class="pop" ${d(del)}><rect class="grow" style="--d:${del}" x="${x}" y="${y}" width="${w}" height="30" rx="6" fill="${col}"/><text x="${x + 10}" y="${y + 20}" style="fill:#fff;font-size:12px;font-weight:600">${t}</text></g>`;
 
 export const logsTraces: Lesson = {
   id: 'logs-traces', t: 'Logs and Traces with Loki and Tempo', min: 10, lvl: 'Intermediate',

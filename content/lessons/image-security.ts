@@ -3,7 +3,7 @@ import { d, node, zone, wire, dot, txt, term, cross } from '@/lib/svg';
 import type { Lesson } from '@/content/types';
 
 const sizeBar = (y, label, mb, max, del, col = 'var(--c)') =>
-  `<g class="pop" ${d(del)}><text class="h" x="40" y="${y + 22}">${label}</text><rect class="grow" style="animation-delay:${del + 0.1}s" x="230" y="${y}" width="${Math.max(6, (mb / max) * 380)}" height="32" rx="6" fill="${col}"/><text class="m" x="${240 + Math.max(6, (mb / max) * 380)}" y="${y + 22}">${mb} MB</text></g>`;
+  `<g class="pop" ${d(del)}><text class="h" x="40" y="${y + 22}">${label}</text><rect class="grow" style="--d:${del + 0.1}" x="230" y="${y}" width="${Math.max(6, (mb / max) * 380)}" height="32" rx="6" fill="${col}"/><text class="m" x="${240 + Math.max(6, (mb / max) * 380)}" y="${y + 22}">${mb} MB</text></g>`;
 
 export const imageSecurity: Lesson = {
   id: 'image-security', t: 'Smaller, Safer Images', min: 9, lvl: 'Intermediate',

@@ -54,6 +54,16 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
   const s = scenes[si];
   const sentences = useMemo(() => sentencesOf(s.say), [s]);
   const svg = useMemo(() => s.svg(), [s]);
+  // pace: when the lesson is playing, stretch the diagram's build-up across about 70% of the narration,
+  // so each part appears while it is being talked about (never faster than drawn, at most 3x slower)
+  const pace = useMemo(() => {
+    const last = Math.max(0, ...Array.from(svg.matchAll(/--d:\s*([\d.]+)/g), (m) => parseFloat(m[1])));
+    const talk = sentences.reduce((a, x) => a + x.split(' ').length * 0.38 + 0.4, 0) / rate;
+    return last > 0 ? Math.min(3, Math.max(1, (talk * 0.7) / last)) : 1;
+  }, [svg, sentences, rate]);
+  // fixed when a scene opens: paced if the lesson is playing, normal speed when browsing by hand
+  const playingRef = useRef(false); playingRef.current = playing;
+  const scenePace = useMemo(() => (playingRef.current ? pace.toFixed(2) : '1'), [si]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // theme colour per track
   useEffect(() => {
@@ -194,7 +204,7 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
             </div>
             <div className="fig">
               {/* key forces a fresh SVG so CSS/SMIL animations restart on every scene */}
-              <svg key={`${lesson!.id}-${si}`} ref={svgRef} role="img" aria-label={`Diagram: ${s.t}. ${s.key.replace(/<[^>]+>/g, '')}`} viewBox="0 0 720 390" preserveAspectRatio="xMidYMid meet" dangerouslySetInnerHTML={{ __html: svg }} />
+              <svg key={`${lesson!.id}-${si}`} ref={svgRef} style={{ ['--pace' as string]: scenePace }} role="img" aria-label={`Diagram: ${s.t}. ${s.key.replace(/<[^>]+>/g, '')}`} viewBox="0 0 720 390" preserveAspectRatio="xMidYMid meet" dangerouslySetInnerHTML={{ __html: svg }} />
               </div>
             <div className={`cap ${cc ? '' : 'off'}`}><span>{sentences[Math.min(sent, sentences.length - 1)]}</span></div>
             <div className="steps">
@@ -203,7 +213,7 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
               ))}
             </div>
             <div className="ctrl">
-              <button className="btn" onClick={onPrev} disabled={si === 0}>← Previous</button>
+              <button className="btn" onClick={onPrev} disabled={si === 0} aria-label="Previous scene">←<span className="plab"> Previous</span></button>
               <button className="play" onClick={togglePlay} aria-label={playing ? 'Pause' : 'Play'}>
                 <svg width="18" height="18" viewBox="0 0 18 18">{playing
                   ? <><rect x="4" y="3" width="3.5" height="12" fill="#fff" /><rect x="10.5" y="3" width="3.5" height="12" fill="#fff" /></>
@@ -211,7 +221,7 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
               </button>
               <button className={`tog ${guided ? 'on' : ''}`} onClick={() => setGuided((g) => !g)}><b />Guided</button>
               <button className="btn" onClick={() => setVoice((v) => !v)} aria-label={voice ? 'Turn narration off' : 'Turn narration on'} aria-pressed={voice}>{voice ? '🔊' : '🔇'}</button>
-              <button className="btn" onClick={() => setVmenu((m) => !m)} aria-expanded={vmenu} aria-controls="voice-menu">Voice</button>
+              <button className="btn" onClick={() => setVmenu((m) => !m)} aria-expanded={vmenu} aria-controls="voice-menu" aria-label="Voice settings" title="Voice settings"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden><path fill="currentColor" d="M19.4 13a7.7 7.7 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1L15 3h-4l-.4 2.9a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.7 7.7 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1L11 21h4l.4-2.9a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/></svg><span className="vlab">Voice</span></button>
               <button className="btn" style={{ opacity: cc ? 1 : 0.45 }} onClick={() => setCc((c) => !c)}>CC</button>
               <button className="btn" onClick={() => setRate((r) => RATES[(RATES.indexOf(r) + 1) % RATES.length])}>{rate}×</button>
               <button className="btn" onClick={() => goScene(si)} title="Replay scene">↺</button>

@@ -47,7 +47,7 @@ export const alerting: Lesson = {
       key: '<b>SLI</b> = measurement, <b>SLO</b> = target, <b>error budget</b> = 100% − SLO. It balances speed and reliability.',
       cmd: 'SLI  = sum(rate(requests{status!~"5..", le="0.5"}[30d])) / sum(rate(requests[30d]))\nSLO  = 99.9%\nBudget = 0.1% × 30 days ≈ 43 minutes',
       svg: () =>
-        `<g class="pop" ${d(0.2)}><text class="h" x="40" y="70">Error budget this month: 43 min</text><rect x="40" y="90" width="640" height="40" rx="10" fill="var(--zone)"/><rect class="grow" style="animation-delay:.4s" x="40" y="90" width="268" height="40" rx="10" fill="var(--c)"/><text x="174" y="116" text-anchor="middle" style="fill:#fff;font-weight:600">18 min used</text><text class="s" x="680" y="150" text-anchor="end">25 min left</text></g>` +
+        `<g class="pop" ${d(0.2)}><text class="h" x="40" y="70">Error budget this month: 43 min</text><rect x="40" y="90" width="640" height="40" rx="10" fill="var(--zone)"/><rect class="grow" style="--d:.4" x="40" y="90" width="268" height="40" rx="10" fill="var(--c)"/><text x="174" y="116" text-anchor="middle" style="fill:#fff;font-weight:600">18 min used</text><text class="s" x="680" y="150" text-anchor="end">25 min left</text></g>` +
         node(40, 200, 200, 70, 'SLI', 'fast, successful requests', 0.9) + node(260, 200, 200, 70, 'SLO', '99.9% over 30 days', 1.1, 'var(--cz)') + node(480, 200, 200, 70, 'Budget left', 'keep shipping', 1.3) +
         txt(360, 320, 'budget gone → pause risky releases, fix reliability', 's', 1.7),
     },

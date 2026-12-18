@@ -50,7 +50,7 @@ export const deployStrategies: Lesson = {
       key: 'Canary = <b>real traffic, small blast radius</b>. Promote on good metrics, abort automatically on bad ones.',
       cmd: 'steps:\n- setWeight: 5\n- pause: { duration: 10m }\n- setWeight: 25\n- pause: { duration: 10m }\n- setWeight: 100',
       svg: () => users() + node(200, 150, 140, 80, 'Load balancer', 'weights', 0.2, 'var(--cz)') +
-        [5, 25, 100].map((p, i) => `<g class="pop" ${d(0.6 + i * 0.8)}><text class="h" x="400" y="${80 + i * 100}">${p}%</text><rect x="460" y="${60 + i * 100}" width="240" height="28" rx="6" fill="var(--mute)"/><rect class="grow" style="animation-delay:${0.7 + i * 0.8}s" x="460" y="${60 + i * 100}" width="${2.4 * p}" height="28" rx="6" fill="var(--c)"/><text class="s" x="460" y="${110 + i * 100}">${['watch errors 10 min', 'still healthy, widen', 'fully released'][i]}</text></g>`).join('') +
+        [5, 25, 100].map((p, i) => `<g class="pop" ${d(0.6 + i * 0.8)}><text class="h" x="400" y="${80 + i * 100}">${p}%</text><rect x="460" y="${60 + i * 100}" width="240" height="28" rx="6" fill="var(--mute)"/><rect class="grow" style="--d:${0.7 + i * 0.8}" x="460" y="${60 + i * 100}" width="${2.4 * p}" height="28" rx="6" fill="var(--c)"/><text class="s" x="460" y="${110 + i * 100}">${['watch errors 10 min', 'still healthy, widen', 'fully released'][i]}</text></g>`).join('') +
         wire('M340 190 L390 190', 0.4),
     },
     {
