@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import ThemeToggle from './ThemeToggle';
 import Search from './Search';
+import StreakBadge from './StreakBadge';
 
 export function Logo() {
   return (
@@ -31,6 +32,7 @@ export default function Header({ onMenu, active = 'learn' }: { onMenu?: () => vo
       </nav>
       <div className="hdr-r">
         <Search />
+        <StreakBadge />
         <ThemeToggle />
         {onMenu && <button className="menu" onClick={onMenu}>Course ▾</button>}
       </div>

@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
+import { logActivity } from '@/lib/progress';
 import Header from './Header';
 import type { Lab } from '@/content/labs';
 import { makeLinux, LINUX_HELP } from './sim-linux';
@@ -437,7 +438,7 @@ export default function Playground({ lab, onExit }: { lab?: Lab; onExit?: () => 
     if (silent) return;
     if (lab && step < lab.steps.length && (!res.err || lab.steps[step].allowErr) && lab.steps[step].match.test(cmd)) {
       const n = step + 1; setStep(n); setShowHint(false);
-      if (n >= lab.steps.length) { try { const d = JSON.parse(localStorage.getItem('opslab-labs') || '{}'); d[lab.id] = 1; localStorage.setItem('opslab-labs', JSON.stringify(d)); } catch {} }
+      if (n >= lab.steps.length) { try { const d = JSON.parse(localStorage.getItem('opslab-labs') || '{}'); d[lab.id] = 1; localStorage.setItem('opslab-labs', JSON.stringify(d)); } catch {} logActivity(); }
     }
   };
 

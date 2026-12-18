@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { logActivity } from '@/lib/progress';
 import Link from 'next/link';
 import { TRACKS } from '@/content/curriculum';
 import { SCENARIOS, type Scenario } from '@/content/scenarios';
@@ -42,7 +43,7 @@ export default function Scenarios({ topic, onExit, start }: { topic?: string; on
   const choose = (stage: number, choice: number) => {
     const np = [...picks, { stage, choice }]; setPicks(np);
     const fin = sc.stages[stage].choices[choice].best && stage === sc.stages.length - 1;
-    if (fin) { const m = np.reduce((a, p) => a + sc.stages[p.stage].choices[p.choice].cost, 0); setBest((b) => { const n = { ...b, [sc.id]: Math.min(b[sc.id] ?? Infinity, m) }; try { localStorage.setItem(KEY, JSON.stringify(n)); } catch {} return n; }); }
+    if (fin) { logActivity(); const m = np.reduce((a, p) => a + sc.stages[p.stage].choices[p.choice].cost, 0); setBest((b) => { const n = { ...b, [sc.id]: Math.min(b[sc.id] ?? Infinity, m) }; try { localStorage.setItem(KEY, JSON.stringify(n)); } catch {} return n; }); }
   };
   const t = TRACKS.find((x) => x.id === sc.topic);
 

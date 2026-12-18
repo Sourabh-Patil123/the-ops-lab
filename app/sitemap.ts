@@ -4,7 +4,7 @@ import { SITE_URL } from '@/lib/site';
 
 export const dynamic = 'force-static';
 
-const PAGES = ['', 'playground', 'labs', 'interview', 'commands', 'certification', 'contact', 'privacy', 'terms'];
+const PAGES = ['', 'progress', 'playground', 'labs', 'interview', 'commands', 'certification', 'contact', 'privacy', 'terms'];
 
 export default function sitemap(): MetadataRoute.Sitemap {
   return [

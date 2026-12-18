@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
+import { logActivity } from '@/lib/progress';
 import Link from 'next/link';
 import Header from './Header';
 import Playground from './Playground';
@@ -38,7 +39,7 @@ export default function InterviewPrep() {
     } catch {}
   }, []);
   useEffect(() => { try { setMarks(JSON.parse(localStorage.getItem('opslab-iq') || '{}')); } catch {} }, []);
-  const mark = (id: string, m: Mark) => setMarks((x) => { const n = { ...x, [id]: m }; try { localStorage.setItem('opslab-iq', JSON.stringify(n)); } catch {} return n; });
+  const mark = (id: string, m: Mark) => { logActivity(); setMarks((x) => { const n = { ...x, [id]: m }; try { localStorage.setItem('opslab-iq', JSON.stringify(n)); } catch {} return n; }); };
 
   const qs = topic ? INTERVIEW[topic] ?? [] : [];
   const list = useMemo(() => qs.filter((q) => (kind === 'all' || q.kind === kind) && (level === 'all' || q.level === level) && (!onlyTop || q.top) && (!onlyNew || !marks[q.id])), [qs, kind, level, onlyTop, onlyNew, marks]);

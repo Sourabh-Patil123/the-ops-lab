@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { logActivity } from '@/lib/progress';
 import Header from './Header';
 import { TRACKS } from '@/content/curriculum';
 
@@ -513,6 +514,7 @@ export default function Certification() {
   const draw = (id: string) => { const all = [...BANK[id]]; for (let k = all.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [all[k], all[j]] = [all[j], all[k]]; } return all.slice(0, EXAM_SIZE).map((x) => { const order = x.opts.map((_, k) => k); for (let k = order.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [order[k], order[j]] = [order[j], order[k]]; } return { ...x, opts: order.map((k) => x.opts[k]), a: order.indexOf(x.a) }; }); };
   const start = (id: string) => { setTrack(id); setQs(draw(id)); setI(0); setPicks([]); setView(false); };
   const cert = track ? earned[track] : undefined;
+  useEffect(() => { if (done) logActivity(); }, [done]); // an exam taken counts toward the streak
 
   return (
     <>

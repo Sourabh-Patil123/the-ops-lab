@@ -6,7 +6,7 @@ const EMAIL = 'admin@theopslab.com';
 
 export default function Page() {
   return (
-    <LegalPage title="Privacy Policy" updated="14 December 2026">
+    <LegalPage title="Privacy Policy" updated="18 December 2026">
       <div className="panel legal-sum">
         <b>The short version</b>
         <ul>
@@ -34,9 +34,11 @@ export default function Page() {
           <tr><td><code>opslab-certs</code></td><td>Your exam results and certificates, including the name you typed onto a certificate</td></tr>
           <tr><td><code>opslab-iq</code></td><td>How you marked each interview question (knew it, shaky, didn&apos;t know)</td></tr>
           <tr><td><code>opslab-scn</code></td><td>Your best score in each incident scenario</td></tr>
+          <tr><td><code>opslab-last</code></td><td>The last lesson and scene you opened, for &quot;Continue where you left off&quot;</td></tr>
+          <tr><td><code>opslab-days</code></td><td>How many learning actions you did on each day, for your streak and activity chart</td></tr>
         </tbody>
       </table>
-      <p>Because this data lives only in your browser, it does not follow you to other devices, and clearing your browser data removes it. You can also delete it here:</p>
+      <p>Because this data lives only in your browser, it does not follow you to other devices, and clearing your browser data removes it. On the <a href="/progress/#backup">My progress</a> page you can download it as a backup file and restore it on another device; the file is created and read inside your browser and is never uploaded to us. You can also delete it here:</p>
       <ClearProgress />
 
       <h2>Hosting and server logs</h2>
