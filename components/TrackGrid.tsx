@@ -52,31 +52,3 @@ export function ContinueCard({ tracks }: { tracks: SlimTrack[] }) {
     </div>
   );
 }
-
-/** The track cards on the home page, with a tick on every finished lesson. */
-export default function TrackGrid({ tracks }: { tracks: SlimTrack[] }) {
-  const { done } = useSaved();
-  return (
-    <div className="grid">
-      {tracks.map((t, i) => {
-        const n = t.lessons.filter((l) => done[l.id]).length;
-        return (
-          <div className="tcard" key={t.id} style={{ ['--tc' as string]: t.color }}>
-            <small style={{ color: t.color, fontWeight: 600 }}>Track {i + 1}</small>
-            <h3>{t.name}</h3>
-            <p>{t.blurb}</p>
-            <div className="tprog" aria-label={`${n} of ${t.lessons.length} lessons finished`}>
-              <div className="prog"><i style={{ width: `${(n / t.lessons.length) * 100}%`, background: t.color }} /></div>
-              <small>{n}/{t.lessons.length}</small>
-            </div>
-            {t.lessons.map((l) => l.ready
-              ? <Link key={l.id} href={`/learn/${t.id}/${l.id}/`} className={done[l.id] ? 'done' : ''}>
-                  <span><i className="tick" aria-hidden>{done[l.id] ? '✓' : ''}</i>{l.t}{done[l.id] && <span className="sr-only"> (finished)</span>}</span><em>{l.min} min</em>
-                </Link>
-              : <a key={l.id} className="soon"><span>{l.t}</span><em>soon</em></a>)}
-          </div>
-        );
-      })}
-    </div>
-  );
-}

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Header from '@/components/Header';
 import { TRACKS, READY, ALL_LESSONS } from '@/content/curriculum';
-import TrackGrid, { ContinueCard, type SlimTrack } from '@/components/TrackGrid';
+import { ContinueCard, type SlimTrack } from '@/components/TrackGrid';
 
 const SLIM: SlimTrack[] = TRACKS.map((t) => ({ id: t.id, name: t.name, blurb: t.blurb, color: t.color, lessons: t.lessons.map((l) => ({ id: l.id, t: l.t, min: l.min, ready: !!l.scenes })) }));
 
@@ -23,7 +23,7 @@ export default function Home() {
           <div className="route" aria-label="Learning route">
             {TRACKS.map((t, i) => {
               const ready = t.lessons.find((l) => l.scenes);
-              const inner = (<><span className="tnum" style={{ ['--tc' as string]: t.color }}>{String(i + 1).padStart(2, '0')}</span><b>{t.name}</b><small>{ready ? 'Start →' : 'Coming soon'}</small></>);
+              const inner = (<><span className="tnum" style={{ ['--tc' as string]: t.color }}>{String(i + 1).padStart(2, '0')}</span><b>{t.name}</b><small>{ready ? `${t.lessons.length} lessons · Start →` : 'Coming soon'}</small></>);
               return ready
                 ? <Link key={t.id} href={`/learn/${t.id}/${ready.id}/`}>{inner}</Link>
                 : <a key={t.id} style={{ opacity: 0.7 }}>{inner}</a>;
@@ -31,8 +31,6 @@ export default function Home() {
           </div>
         </div>
       </section>
-      <h2 className="sr-only">All tracks and lessons</h2>
-      <TrackGrid tracks={SLIM} />
       </main>
     </>
   );
