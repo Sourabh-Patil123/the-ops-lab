@@ -86,6 +86,10 @@ import { configSecrets } from './lessons/config-secrets';
 import { helm } from './lessons/helm';
 import { k8sDebug } from './lessons/k8s-debug';
 import { k8sInterview } from './lessons/k8s-interview';
+import { pythonOps } from './lessons/python-ops';
+import { yamlJson } from './lessons/yaml-json';
+import { secretsMgmt } from './lessons/secrets-mgmt';
+import { costHunt } from './lessons/cost-hunt';
 
 const soon = (id: string, t: string, min: number, lvl: Lesson['lvl'] = 'Beginner'): Lesson => ({ id, t, min, lvl });
 
@@ -105,6 +109,8 @@ export const TRACKS: Track[] = [
     envVars,
     sshServers,
     bash,
+    pythonOps,
+    yamlJson,
     linuxInterview,
   ] },
   { id: 'networking', name: 'Networking', blurb: 'How a request finds your server.', color: '#0e7490', tint: ['#e3f6fa', '#082128'], lessons: [
@@ -168,7 +174,9 @@ export const TRACKS: Track[] = [
     eksEcs,
     awsCodepipeline,
     ecsFargateCicd,
+    secretsMgmt,
     awsCost,
+    costHunt,
     awsInterview,
   ] },
   { id: 'terraform', name: 'Terraform', blurb: 'Infrastructure written as code.', color: '#0f8a63', tint: ['#e6f7f0', '#08261c'], lessons: [

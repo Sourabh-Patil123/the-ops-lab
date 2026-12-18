@@ -33,7 +33,7 @@ export const PATH: Week[] = [
     lessons: L('cicd', 'pipeline', 'maven-build', 'jenkins-basics', 'jenkins-agents', 'jenkins-pipeline', 'sonar-nexus-tomcat', 'github-actions', 'deploy-strategies', 'gitops', 'devsecops-eks', 'cicd-interview'),
     labs: ['ci-fix'], scenarios: ['ci-red', 'mvn-not-found', 'nexus-400', 'tomcat-403'], exams: ['cicd'] },
   { n: 7, title: 'AWS, secrets and Ansible', goal: 'Run on the cloud, keep secrets and costs under control, and configure many servers at once.',
-    lessons: [...L('aws', 'regions-vpc', 'ec2-s3-iam', 'eks-ecs', 'aws-codepipeline', 'ecs-fargate-cicd', 'secrets-mgmt', 'aws-cost', 'cost-basics', 'aws-interview'), ...L('ansible', 'ansible-intro', 'ansible-adhoc', 'ansible-playbooks', 'ansible-logic', 'ansible-roles', 'ansible-project')],
+    lessons: [...L('aws', 'regions-vpc', 'ec2-s3-iam', 'eks-ecs', 'aws-codepipeline', 'ecs-fargate-cicd', 'secrets-mgmt', 'aws-cost', 'cost-hunt', 'aws-interview'), ...L('ansible', 'ansible-intro', 'ansible-adhoc', 'ansible-playbooks', 'ansible-logic', 'ansible-roles', 'ansible-project')],
     labs: ['aws-backup', 'ans-first-contact', 'ans-web-playbook', 'ans-safe-deploy'], scenarios: ['alb-503', 'asg-unhealthy', 'ecs-deploy-fail', 'ansible-unreachable'], exams: ['aws', 'ansible'] },
   { n: 8, title: 'Terraform, monitoring and the capstone', goal: 'Build infrastructure as code, watch it in production, then put every tool together in one project.',
     lessons: [...L('terraform', 'tf-plan', 'tf-first-project', 'tf-variables', 'tf-meta-arguments', 'tf-state', 'tf-environments', 'tf-modules', 'tf-vpc-project', 'tf-existing', 'tf-interview'), ...L('observability', 'prometheus', 'grafana', 'alerting', 'logs-traces', 'monitoring-setup', 'obs-interview')],
