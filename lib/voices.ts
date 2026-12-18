@@ -22,8 +22,18 @@ export function score(v: SpeechSynthesisVoice) {
   return s;
 }
 
+// The only browser voice the site offers: Samantha (US English), built into Apple devices.
+// Elsewhere the list is empty and narration uses the recorded voices (lib/narration.ts);
+// a sentence with no recording is read by the device's default voice.
+const ONLY = [/^samantha\b/i];
+
 export function englishVoices(): SpeechSynthesisVoice[] {
-  try { return speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang)).sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name)); } catch { return []; }
+  try {
+    const all = speechSynthesis.getVoices().filter((v) => /^en/i.test(v.lang)).sort((a, b) => score(b) - score(a) || a.name.localeCompare(b.name));
+    const only = all.filter((v) => ONLY.some((re) => re.test(v.name)))
+      .sort((a, b) => ONLY.findIndex((re) => re.test(a.name)) - ONLY.findIndex((re) => re.test(b.name)) || +/enhanced|premium/i.test(b.name) - +/enhanced|premium/i.test(a.name));
+    return only;
+  } catch { return []; }
 }
 
 /** The saved voice if it is still available, otherwise the best-scoring English voice. */

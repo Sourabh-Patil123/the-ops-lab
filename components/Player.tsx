@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation';
 import Header from './Header';
 import { TRACKS, READY, ALL_LESSONS, findLesson } from '@/content/curriculum';
 import { KEYS, read, write, logActivity } from '@/lib/progress';
-import { utter, useVoices, score } from '@/lib/voices';
-import { RECORDED, clipId, recordedClips, sentencesOf } from '@/lib/narration';
+import { utter, useVoices } from '@/lib/voices';
+import { RECORDED_VOICES, clipId, recordedClips, sentencesOf, type Clips } from '@/lib/narration';
 
 const pad = (n: number) => String(n).padStart(2, '0');
 const RATES = [1, 1.25, 1.5, 0.75];
@@ -41,10 +41,12 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
   const [open, setOpen] = useState<Record<string, boolean>>({ [trackId]: true });
   const [done, mark] = useDone();
   const voices = useVoices();
-  const [clips, setClips] = useState<Set<string> | null>(null);
+  const [clips, setClips] = useState<Clips | null>(null);
   useEffect(() => { recordedClips().then(setClips); }, []);
-  // the recorded AI voice is the default once recordings exist, unless the visitor picked a browser voice
-  const recorded = !!clips && (voices.saved === null || voices.saved === RECORDED);
+  const recordedVoices = RECORDED_VOICES.filter((v) => clips?.[v.id]);
+  // the visitor's recorded voice, or the first one, unless they picked a browser voice (Samantha) that this device has
+  const browserPick = !!voices.saved && voices.list.some((v) => v.name === voices.saved);
+  const recorded = browserPick ? undefined : (recordedVoices.find((v) => v.id === voices.saved) ?? recordedVoices[0])?.id;
   const audio = useRef<HTMLAudioElement | null>(null);
   const [vmenu, setVmenu] = useState(false);
   const svgRef = useRef<SVGSVGElement>(null);
@@ -94,8 +96,8 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
     const next = () => alive() && setSent((x) => x + 1);
     const ms = sentences[sent].split(' ').length * 380 / rate + 400;
     const synth = typeof window !== 'undefined' ? window.speechSynthesis : undefined;
-    const id = clipId(sentences[sent]);
-    if (voice && recorded && clips!.has(id)) {
+    const id = recorded ? clipId(sentences[sent], recorded) : '';
+    if (voice && recorded && clips![recorded].has(id)) {
       // recorded AI voice: one mp3 per sentence; fall back to the browser voice if it cannot play
       const a = audio.current ?? (audio.current = new Audio());
       a.src = `/voice/${id}.mp3`; a.playbackRate = rate;
@@ -230,15 +232,15 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
             </div>
             {vmenu && (
               <div className="voice-menu" id="voice-menu">
-                {voices.list.length || clips ? (<>
+                {voices.list.length || recordedVoices.length ? (<>
                   <label>Narration voice{' '}
-                    <select value={recorded ? RECORDED : voices.chosen} onChange={(e) => { voices.choose(e.target.value); silence(); run.current++; setPlaying(false); }}>
-                      {clips && <option value={RECORDED}>The Ops Lab voice (recorded, natural) ★</option>}
-                      {voices.list.map((v) => <option key={v.name} value={v.name}>{v.name.replace(/^Microsoft |^Google /, '')} ({v.lang}){score(v) >= 40 ? ' ★ natural' : ''}</option>)}
+                    <select value={recorded ?? voices.chosen} onChange={(e) => { voices.choose(e.target.value); silence(); run.current++; setPlaying(false); }}>
+                      {recordedVoices.map((v) => <option key={v.id} value={v.id}>{v.name} ({v.note})</option>)}
+                      {voices.list.map((v) => <option key={v.name} value={v.name}>{v.name.replace(/\s*\(.*$/, '')} ({/enhanced|premium/i.test(v.name) ? 'enhanced, ' : ''}Apple voice)</option>)}
                     </select>
                   </label>
-                  <button className="btn" onClick={() => { silence(); if (recorded) { const a = audio.current ?? (audio.current = new Audio()); a.src = `/voice/${clipId(sentences[0])}.mp3`; a.playbackRate = rate; a.play().catch(() => {}); } else { try { speechSynthesis.speak(utter('Hi, I will read the lessons to you in this voice.', rate)); } catch {} } }}>Test</button>
-                  <small>{clips ? 'The recorded voice sounds the same on every device. ' : ''}Other voices come from your browser and device; Microsoft Edge and Chrome offer the most natural ones (marked ★).</small>
+                  <button className="btn" onClick={() => { silence(); if (recorded) { const a = audio.current ?? (audio.current = new Audio()); a.src = `/voice/${clipId(sentences[0], recorded)}.mp3`; a.playbackRate = rate; a.play().catch(() => {}); } else { try { speechSynthesis.speak(utter('Hi, I will read the lessons to you in this voice.', rate)); } catch {} } }}>Test</button>
+                  <small>{recordedVoices.length ? `${recordedVoices.map((v) => v.name).join(', ').replace(/, ([^,]*)$/, ' and $1')} ${recordedVoices.length > 1 ? 'sound' : 'sounds'} the same on every device. ` : ''}Samantha is built into Apple devices, so it is listed only there.</small>
                 </>) : <small>Your browser has no English voices for read-aloud. Captions still work.</small>}
               </div>
             )}

@@ -51,7 +51,7 @@ export default function Page() {
       <p>The site loads its fonts from Google Fonts, so your browser contacts Google&apos;s servers, which receive your IP address and browser details. See <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google&apos;s privacy policy</a>.</p>
 
       <h2>Read-aloud narration</h2>
-      <p>Lessons and the mock interview can read text aloud using your browser&apos;s built-in speech feature. The voice comes from your device or browser; depending on your browser and settings, the text may be processed by its maker (for example Apple, Google or Microsoft). We do not receive it.</p>
+      <p>Lesson narration plays recordings made for this site. The Samantha voice on Apple devices, the mock interview, and any sentence without a recording use your browser&apos;s built-in speech feature instead; depending on your browser and settings, the text may be processed by its maker (for example Apple, Google or Microsoft). We do not receive it.</p>
 
       <h2>If you email us</h2>
       <p>If you write to us, we receive your email address and whatever you include in the message. We use it only to reply, keep it only as long as needed for that, and delete it on request.</p>
