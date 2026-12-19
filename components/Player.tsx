@@ -25,7 +25,7 @@ function useDone() {
   return [done, mark] as const;
 }
 
-export default function Player({ trackId, lessonId }: { trackId: string; lessonId: string }) {
+export default function Player({ trackId, lessonId, children }: { trackId: string; lessonId: string; children?: React.ReactNode }) {
   const router = useRouter();
   const { track, lesson } = findLesson(trackId, lessonId);
   const scenes = lesson!.scenes!;
@@ -252,6 +252,7 @@ export default function Player({ trackId, lessonId }: { trackId: string; lessonI
               </div>
             )}
           </section>
+          {children}
         </main>
 
         <section className="panel explain" role="complementary" aria-label="Scene explanation">

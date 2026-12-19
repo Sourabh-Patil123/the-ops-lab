@@ -9,6 +9,7 @@ export const KEYS = {
   scen: 'opslab-scn',         // best scenario scores
   cards: 'opslab-cmdcards',   // command flashcard results
   capstone: 'opslab-capstone', // ticked capstone checks { 'milestone:index': 1 }
+  quiz: 'opslab-quiz',        // best lesson quiz score { lessonId: 0-3 }
   theme: 'opslab-theme',
 } as const;
 

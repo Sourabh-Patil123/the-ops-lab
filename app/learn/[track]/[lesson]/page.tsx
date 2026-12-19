@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import Player from '@/components/Player';
+import LessonQuiz from '@/components/LessonQuiz';
+import LessonText from '@/components/LessonText';
+import { QUIZZES } from '@/content/quizzes';
 import { READY, findLesson } from '@/content/curriculum';
 import { OG } from '@/lib/site';
 
@@ -27,5 +30,10 @@ export default async function Page({ params }: { params: Params }) {
   const p = await params;
   const { lesson } = findLesson(p.track, p.lesson);
   if (!lesson?.scenes) notFound();
-  return <Player key={`${p.track}/${p.lesson}`} trackId={p.track} lessonId={p.lesson} />;
+  return (
+    <Player key={`${p.track}/${p.lesson}`} trackId={p.track} lessonId={p.lesson}>
+      <LessonQuiz lessonId={lesson.id} quiz={QUIZZES[lesson.id]} />
+      <LessonText lesson={lesson} />
+    </Player>
+  );
 }
